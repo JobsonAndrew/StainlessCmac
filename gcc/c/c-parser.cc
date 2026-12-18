@@ -2392,7 +2392,7 @@ c_parser_sclang_prepare_method_definition (struct c_declarator *declarator,
   if (fn == NULL)
     {
       error_at (DECL_SOURCE_LOCATION (method),
-		"invalid SClang method definition");
+		"invalid StainlessC method definition");
       return false;
     }
 
@@ -2413,7 +2413,7 @@ c_parser_sclang_prepare_method_definition (struct c_declarator *declarator,
       && TREE_CODE (TREE_VALUE (args->types)) == IDENTIFIER_NODE)
     {
       error_at (id->id_loc,
-		"SClang method definition requires a prototype");
+		"StainlessC method definition requires a prototype");
       return false;
     }
 
@@ -2421,7 +2421,7 @@ c_parser_sclang_prepare_method_definition (struct c_declarator *declarator,
   if (TREE_CODE (fn_type) != FUNCTION_TYPE
       || TYPE_ARG_TYPES (fn_type) == NULL_TREE)
     {
-      error_at (id->id_loc, "SClang method declaration is invalid");
+      error_at (id->id_loc, "StainlessC method declaration is invalid");
       return false;
     }
 
@@ -2432,7 +2432,7 @@ c_parser_sclang_prepare_method_definition (struct c_declarator *declarator,
     if (TREE_CODE (p) == PARM_DECL && DECL_NAME (p) == self_id)
       {
 	error_at (DECL_SOURCE_LOCATION (p),
-		  "SClang method parameter %<self%> conflicts with the "
+		  "StainlessC method parameter %<self%> conflicts with the "
 		  "implicit receiver");
 	return false;
       }
@@ -2452,7 +2452,7 @@ c_parser_sclang_prepare_method_definition (struct c_declarator *declarator,
   tree asm_name = DECL_ASSEMBLER_NAME (method);
   if (asm_name == NULL_TREE)
     {
-      error_at (id->id_loc, "SClang method has no assembler name");
+      error_at (id->id_loc, "StainlessC method has no assembler name");
       return false;
     }
   id->u.id.id = asm_name;
@@ -3025,7 +3025,7 @@ c_parser_declaration_or_fndef (c_parser *parser, bool fndef_ok,
 	  if (c_parser_next_token_is_not (parser, CPP_OPEN_BRACE))
 	    {
 	      error_at (sclang_method_loc,
-			"SClang method declaration must have a body");
+			"StainlessC method declaration must have a body");
 	      c_parser_skip_to_end_of_block_or_statement (parser);
 	      return result;
 	    }
@@ -3440,7 +3440,7 @@ c_parser_declaration_or_fndef (c_parser *parser, bool fndef_ok,
 	  if (!comptypes (TREE_TYPE (current_function_decl),
 			  TREE_TYPE (sclang_method)))
 	    error_at (sclang_method_loc,
-		      "SClang method definition does not match its declaration");
+		      "StainlessC method definition does not match its declaration");
 	}
 
       if (DECL_DECLARED_INLINE_P (current_function_decl))
@@ -14509,7 +14509,7 @@ c_parser_postfix_expression_after_primary (c_parser *parser,
 		{
 		  if (c_parser_next_token_is_not (parser, CPP_OPEN_PAREN))
 		    {
-		      error_at (comp_loc, "SClang method %qE must be called",
+		      error_at (comp_loc, "StainlessC method %qE must be called",
 				ident);
 		      expr.set_error ();
 		      expr.original_code = ERROR_MARK;
@@ -14520,7 +14520,7 @@ c_parser_postfix_expression_after_primary (c_parser *parser,
 		  if (!lvalue_p (expr.value))
 		    {
 		      error_at (op_loc,
-				"cannot call SClang method %qE on a non-lvalue",
+				"cannot call StainlessC method %qE on a non-lvalue",
 				ident);
 		      expr.set_error ();
 		      expr.original_code = ERROR_MARK;
@@ -14592,7 +14592,7 @@ c_parser_postfix_expression_after_primary (c_parser *parser,
 		    if (c_parser_next_token_is_not (parser, CPP_OPEN_PAREN))
 		      {
 			error_at (comp_loc,
-				  "SClang method %qE must be called", ident);
+				  "StainlessC method %qE must be called", ident);
 			expr.set_error ();
 			expr.original_code = ERROR_MARK;
 			expr.original_type = NULL;

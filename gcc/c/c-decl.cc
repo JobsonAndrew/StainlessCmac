@@ -9714,7 +9714,7 @@ finish_struct_methods (tree t, tree fieldlist, tree methodlist)
     {
       for (tree method = methodlist; method; method = DECL_CHAIN (method))
 	error_at (DECL_SOURCE_LOCATION (method),
-		  "SClang methods are only supported in structs");
+		  "StainlessC methods are only supported in structs");
       return NULL_TREE;
     }
 
@@ -9724,7 +9724,7 @@ finish_struct_methods (tree t, tree fieldlist, tree methodlist)
       if (name == NULL_TREE)
 	{
 	  error_at (DECL_SOURCE_LOCATION (method),
-		    "SClang method has no name");
+		    "StainlessC method has no name");
 	  continue;
 	}
 
@@ -9733,7 +9733,7 @@ finish_struct_methods (tree t, tree fieldlist, tree methodlist)
 	if (DECL_NAME (other) == name)
 	  {
 	    error_at (DECL_SOURCE_LOCATION (other),
-		      "duplicate SClang method %qE", name);
+		      "duplicate StainlessC method %qE", name);
 	    break;
 	  }
 
@@ -9741,7 +9741,7 @@ finish_struct_methods (tree t, tree fieldlist, tree methodlist)
 	if (DECL_NAME (field) == name)
 	  {
 	    error_at (DECL_SOURCE_LOCATION (field),
-		      "field %qE has the same name as an SClang method",
+		      "field %qE has the same name as a StainlessC method",
 		      name);
 	    break;
 	  }
@@ -9766,7 +9766,7 @@ finish_struct_methods (tree t, tree fieldlist, tree methodlist)
 	  && TREE_CODE (TREE_VALUE (args)) == IDENTIFIER_NODE)
 	{
 	  error_at (DECL_SOURCE_LOCATION (method),
-		    "SClang method definition requires a prototype");
+		    "StainlessC method definition requires a prototype");
 	  TREE_TYPE (method) = error_mark_node;
 	  continue;
 	}
