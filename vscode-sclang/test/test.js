@@ -18,15 +18,19 @@ const MCUS = require('../src/mcus');
 const extensionRoot = path.resolve(__dirname, '..');
 
 function testCompilerHelpers() {
+    const workDir = process.platform === 'win32'
+        ? 'C:\\work'
+        : path.join(os.tmpdir(), 'sclang-work');
+    const workFile = path.join(workDir, 'main.c');
     const sample = [
-        String.raw`C:\work\main.c:12:5: error: expected ';' before '}' token`,
-        String.raw`C:\work\main.c:20:4: warning: unused variable 'x' [-Wunused-variable]`,
-        String.raw`C:\work\main.c:3:2: note: declared here`,
+        `${workFile}:12:5: error: expected ';' before '}' token`,
+        `${workFile}:20:4: warning: unused variable 'x' [-Wunused-variable]`,
+        `${workFile}:3:2: note: declared here`,
         'In file included from main.c:1:',
-        String.raw`main.c:5:2: fatal error: avr/io.h: No such file or directory`
+        'main.c:5:2: fatal error: avr/io.h: No such file or directory'
     ].join('\n');
 
-    const diagnostics = compiler.parseDiagnostics(sample, 'C:\\work');
+    const diagnostics = compiler.parseDiagnostics(sample, workDir);
     assert.strictEqual(diagnostics.length, 4);
     assert.strictEqual(diagnostics[0].severity, 'error');
     assert.strictEqual(diagnostics[0].line, 12);
@@ -38,26 +42,40 @@ function testCompilerHelpers() {
     assert.ok(path.isAbsolute(diagnostics[0].file));
     assert.ok(diagnostics[0].file.endsWith(path.join('work', 'main.c')));
 
+    assert.strictEqual(compiler.expandHome(''), '');
+    assert.strictEqual(compiler.expandHome('~'), os.homedir());
+    assert.strictEqual(compiler.expandHome('~/sclang-toolchain'), path.join(os.homedir(), 'sclang-toolchain'));
+    assert.strictEqual(compiler.resolveToolchainPath(''), compiler.defaultToolchainPath());
+    assert.strictEqual(compiler.resolveToolchainPath('~/custom-toolchain'), path.join(os.homedir(), 'custom-toolchain'));
+    assert.strictEqual(compiler.resolveToolchainPath('/opt/sclang-toolchain'), '/opt/sclang-toolchain');
+    if (process.platform === 'win32') {
+        assert.strictEqual(compiler.defaultToolchainPath(), 'C:\\sclang-toolchain');
+    } else {
+        assert.strictEqual(compiler.defaultToolchainPath(), path.join(os.homedir(), 'sclang-toolchain'));
+    }
+
+    const sourceDir = path.join(os.tmpdir(), 'sclang-work');
+    const workspaceDir = path.join(os.tmpdir(), 'sclang-project');
     assert.strictEqual(
-        compiler.resolveOutputDirectory('build', 'C:\\work', 'C:\\project'),
-        path.join('C:\\work', 'build')
+        compiler.resolveOutputDirectory('build', sourceDir, workspaceDir),
+        path.join(sourceDir, 'build')
     );
     assert.strictEqual(
-        compiler.resolveOutputDirectory('${workspaceFolder}/out', 'C:\\work', 'C:\\project'),
-        path.join('C:\\project', 'out')
+        compiler.resolveOutputDirectory('${workspaceFolder}/out', sourceDir, workspaceDir),
+        path.join(workspaceDir, 'out')
     );
     assert.strictEqual(
-        compiler.resolveOutputDirectory('${fileDirname}/out', 'C:\\work', 'C:\\project'),
-        path.join('C:\\work', 'out')
+        compiler.resolveOutputDirectory('${fileDirname}/out', sourceDir, workspaceDir),
+        path.join(sourceDir, 'out')
     );
 
     const outputs = compiler.getOutputPaths(
-        'C:\\work\\main.scl',
+        path.join(sourceDir, 'main.scl'),
         '${workspaceFolder}/build',
-        'C:\\project'
+        workspaceDir
     );
-    assert.strictEqual(outputs.elfPath, path.join('C:\\project', 'build', 'main.elf'));
-    assert.strictEqual(outputs.hexPath, path.join('C:\\project', 'build', 'main.hex'));
+    assert.strictEqual(outputs.elfPath, path.join(workspaceDir, 'build', 'main.elf'));
+    assert.strictEqual(outputs.hexPath, path.join(workspaceDir, 'build', 'main.hex'));
 
     const args = compiler.buildCompilerArguments({
         mcu: 'atmega328pb',

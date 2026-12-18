@@ -68,7 +68,7 @@ function createRpcClient(child) {
                 respond(
                     message.id,
                     (message.params.items || []).map(() => ({
-                        toolchainPath: '',
+                        toolchainPath: path.join(os.tmpdir(), 'sclang-lsp-missing-toolchain'),
                         msys2BinPath: '',
                         projectFile: 'sclang.project.json'
                     }))

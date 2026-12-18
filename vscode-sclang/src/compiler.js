@@ -1,25 +1,52 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const childProcess = require('child_process');
 
 const SOURCE_EXTENSIONS = ['.c', '.scl', '.sclang'];
 const ANSI_ESCAPE = /\x1b\[[0-9;]*m/g;
 
+function defaultToolchainPath() {
+    return process.platform === 'win32'
+        ? 'C:\\sclang-toolchain'
+        : path.join(os.homedir(), 'sclang-toolchain');
+}
+
+function expandHome(value) {
+    const text = String(value || '').trim();
+    if (!text) {
+        return '';
+    }
+    if (text === '~') {
+        return os.homedir();
+    }
+    if (text.startsWith('~/') || text.startsWith('~\\')) {
+        return path.join(os.homedir(), text.slice(2));
+    }
+    return text;
+}
+
+function resolveToolchainPath(value) {
+    return expandHome(value) || defaultToolchainPath();
+}
+
 function findTool(toolchainPath, toolName) {
+    const root = resolveToolchainPath(toolchainPath);
     const executable = process.platform === 'win32' ? `${toolName}.exe` : toolName;
     const candidates = [
-        path.join(toolchainPath, 'bin', executable),
-        path.join(toolchainPath, executable)
+        path.join(root, 'bin', executable),
+        path.join(root, executable)
     ];
     return candidates.find(candidate => fs.existsSync(candidate)) || candidates[0];
 }
 
 function buildEnvironment(toolchainPath, msys2BinPath) {
     const environment = { ...process.env };
+    const root = resolveToolchainPath(toolchainPath);
     const pathKey = Object.keys(environment).find(key => key.toLowerCase() === 'path') || 'PATH';
-    const entries = [path.join(toolchainPath, 'bin')];
+    const entries = [path.join(root, 'bin')];
     if (process.platform === 'win32' && msys2BinPath) {
         entries.push(msys2BinPath);
     }
@@ -220,6 +247,9 @@ function buildSyntaxCheckArguments(options) {
 
 module.exports = {
     SOURCE_EXTENSIONS,
+    defaultToolchainPath,
+    expandHome,
+    resolveToolchainPath,
     findTool,
     buildEnvironment,
     runProcess,

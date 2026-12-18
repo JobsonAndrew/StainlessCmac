@@ -7,12 +7,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/JobsonAndrew/StainlessC.git",
+    "url": "https://github.com/JobsonAndrew/StainlessCmac.git",
     "directory": "vscode-sclang"
   },
-  "homepage": "https://github.com/JobsonAndrew/StainlessC/tree/main/vscode-sclang#readme",
+  "homepage": "https://github.com/JobsonAndrew/StainlessCmac/tree/main/vscode-sclang#readme",
   "bugs": {
-    "url": "https://github.com/JobsonAndrew/StainlessC/issues"
+    "url": "https://github.com/JobsonAndrew/StainlessCmac/issues"
   },
   "engines": {
     "vscode": "^1.85.0"
@@ -220,7 +220,7 @@
               },
               "gdbPath": {
                 "type": "string",
-                "description": "Path to avr-gdb.exe. Overrides the sclang.gdbPath setting."
+                "description": "Path to avr-gdb (avr-gdb.exe on Windows). Overrides the sclang.gdbPath setting."
               },
               "stopAtEntry": {
                 "type": "boolean",
@@ -256,15 +256,15 @@
       "properties": {
         "sclang.toolchainPath": {
           "type": "string",
-          "default": "C:\\sclang-toolchain",
+          "default": "",
           "scope": "resource",
-          "description": "StainlessC AVR toolchain root. The compiler is expected at <root>/bin/avr-gcc.exe and objcopy at <root>/bin/avr-objcopy.exe."
+          "description": "StainlessC AVR toolchain root. Empty means the platform default: ~/sclang-toolchain on macOS/Linux and C:\\sclang-toolchain on Windows. ~ and ~/... are expanded. The compiler is expected at <root>/bin/avr-gcc (avr-gcc.exe on Windows) and objcopy at <root>/bin/avr-objcopy."
         },
         "sclang.msys2BinPath": {
           "type": "string",
           "default": "C:\\msys64\\usr\\bin",
           "scope": "machine",
-          "description": "Directory containing the MSYS2 runtime DLLs required by the StainlessC toolchain on Windows."
+          "description": "Windows only: directory containing the MSYS2 runtime DLLs required by the StainlessC toolchain on Windows. Ignored on macOS/Linux."
         },
         "sclang.mcu": {
           "type": "string",
@@ -323,7 +323,7 @@
           "type": "string",
           "default": "",
           "scope": "resource",
-          "description": "Serial port for the AVRDUDE programmer, for example COM3. Leave empty for USB programmers."
+          "description": "Serial port for the AVRDUDE programmer, for example /dev/cu.usbserial-0001 on macOS or COM3 on Windows. Leave empty for USB programmers."
         },
         "sclang.baudRate": {
           "type": "string",
@@ -335,7 +335,7 @@
           "type": "string",
           "default": "",
           "scope": "resource",
-          "description": "Path to avrdude.exe. Leave empty to use the toolchain bin directory or PATH."
+          "description": "Path to avrdude (avrdude.exe on Windows). Leave empty to use the toolchain bin directory or PATH."
         },
         "sclang.avrdudePart": {
           "type": "string",
@@ -356,7 +356,7 @@
           "type": "string",
           "default": "",
           "scope": "resource",
-          "description": "Path to avr-gdb.exe for debugging. Leave empty to auto-detect a GDB installed with Atmel Studio, Microchip XC8 or in PATH."
+          "description": "Path to avr-gdb (avr-gdb.exe on Windows). Leave empty to auto-detect the bundled AVR-GDB in the toolchain, a GDB installed with Atmel Studio/Microchip XC8 on Windows, or a GDB in PATH."
         }
       }
     }

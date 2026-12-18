@@ -6,8 +6,8 @@ AVR8-микроконтроллеры прямо из редактора.
 
 Для совместимости сохранены префикс `sclang` и старые идентификаторы: ID
 расширения `sclang.sclang`, настройки `sclang.*`, `sclang.project.json`,
-расширения файлов `.scl`/`.sclang`, флаг `-fsclang`, каталог
-`C:\sclang-toolchain`.
+расширения файлов `.scl`/`.sclang`, флаг `-fsclang`. Каталог тулчейна по
+умолчанию — `~/sclang-toolchain` на macOS и `C:\sclang-toolchain` на Windows.
 
 ## Возможности
 
@@ -29,7 +29,7 @@ AVR8-микроконтроллеры прямо из редактора.
   - символы документа и поиск символов по проекту.
 - **Отладка через AVR-GDB** (DAP):
   - AVR-GDB 17.2 входит в тулчейн 0.9.2; также поддерживается внешний
-    `avr-gdb.exe`;
+    `avr-gdb` (`avr-gdb.exe` на Windows);
   - встроенный симулятор GDB (`target sim`) или удалённый GDB-сервер
     (`target remote host:port`);
   - точки останова, условные точки останова, шаг с заходом/выходом/обходом,
@@ -69,44 +69,49 @@ AVR8-микроконтроллеры прямо из редактора.
 ## Требования
 
 - VS Code 1.85 или новее.
-- Собранный StainlessC AVR8-тулчейн. По умолчанию расширение ищет его в
-  `C:\sclang-toolchain`. Компилятор тулчейна — StainlessC, независимый форк
-  GCC 16.2.0; лицензии и исходники описаны в `THIRD-PARTY-NOTICES.md`:
-  - компилятор: `C:\sclang-toolchain\bin\avr-gcc.exe`;
-  - `avr-objcopy.exe` там же.
+- Собранный StainlessC AVR8-тулчейн. На macOS он устанавливается в
+  `~/sclang-toolchain` (пакет `installer-macos`), на Windows — в
+  `C:\sclang-toolchain` (Windows-установщик). Пустое значение настройки
+  `sclang.toolchainPath` означает этот каталог по умолчанию; `~` и `~/...`
+  раскрываются. Компилятор тулчейна — StainlessC, независимый форк GCC 16.2.0;
+  лицензии и исходники описаны в `THIRD-PARTY-NOTICES.md`:
+  - компилятор: `~/sclang-toolchain/bin/avr-gcc` (macOS) или
+    `C:\sclang-toolchain\bin\avr-gcc.exe` (Windows);
+  - `avr-objcopy` находится там же.
 - На Windows для работы тулчейна используется runtime MSYS2
   (`C:\msys64\usr\bin`). Путь можно изменить в настройке
-  `sclang.msys2BinPath`.
-- AVR-GDB 17.2 входит в тулчейн 0.9.2 (`C:\sclang-toolchain\bin\avr-gdb.exe`).
-  Расширение также ищет внешний GDB в Atmel Studio, Microchip XC8, `PATH` и
-  в каталоге тулчейна. Путь можно явно задать в настройке `sclang.gdbPath` или
-  в поле `gdbPath` конфигурации запуска.
-- Для прошивки используется AVRDUDE 8.3 из тулчейна
-  (`C:\sclang-toolchain\bin\avrdude.exe` и `avrdude.conf`). Путь можно задать
-  в `sclang.avrdudePath`. Также понадобится подключённый программатор или
+  `sclang.msys2BinPath`. На macOS MSYS2 не нужна.
+- AVR-GDB 17.2 входит в тулчейн 0.9.2 (`bin/avr-gdb` на macOS,
+  `bin\avr-gdb.exe` на Windows). Расширение также ищет внешний GDB в Atmel
+  Studio, Microchip XC8, `PATH` и в каталоге тулчейна. Путь можно явно задать
+  в настройке `sclang.gdbPath` или в поле `gdbPath` конфигурации запуска.
+- Для прошивки используется AVRDUDE 8.3 из тулчейна (`bin/avrdude` и
+  `avrdude.conf` на macOS, `bin\avrdude.exe` на Windows). Путь можно задать в
+  `sclang.avrdudePath`. Также понадобится подключённый программатор или
   загрузчик.
-- Тулчейн для отладки и прошивки рекомендуется ставить из установщика версии
-  0.9.2 или новее: он включает AVRDUDE 8.3 и AVR-GDB 17.2, а из `libgcc.a`
-  в нём удалена DWARF5-отладочная информация, поэтому отладка совместима и
-  со старым GDB 7.8 из Atmel Studio/Microchip XC8. Отладочная сборка
-  использует `-gdwarf-4` (при желании можно заменить на `-gdwarf-2`).
+- Тулчейн для отладки и прошивки рекомендуется ставить из пакета версии 0.9.2
+  или новее: он включает AVRDUDE 8.3 и AVR-GDB 17.2, а из `libgcc.a` в нём
+  удалена DWARF5-отладочная информация, поэтому отладка совместима и со старым
+  GDB 7.8 из Atmel Studio/Microchip XC8. Отладочная сборка использует
+  `-gdwarf-4` (при желании можно заменить на `-gdwarf-2`).
 
 ## Установка
 
 Установить собранный `.vsix` из каталога расширения:
 
-```powershell
-code --install-extension .\StainlessC-0.9.2.vsix
+```bash
+code --install-extension ./StainlessC-0.9.2.vsix
 ```
 
+(В Windows PowerShell: `code --install-extension .\StainlessC-0.9.2.vsix`.)
 Либо открыть VS Code → Extensions → `...` → **Install from VSIX...**.
 
-Установщик тулчейна 0.9.2 может поставить расширение сам: на странице
-дополнительных задач есть галочка **«Установить расширение StainlessC для
-VS Code»**. Она работает, если установщик нашёл CLI VS Code (`code.cmd`).
-Если VS Code не найден или галочка снята, VSIX остаётся в
-`<установка>\extension\StainlessC.vsix` — его можно установить вручную командой
-выше.
+Установщик тулчейна может поставить расширение сам. На macOS это делает
+`install.sh` из пакета, на Windows — установщик (галочка **«Установить
+расширение StainlessC для VS Code»** на странице дополнительных задач, если
+найден CLI `code.cmd`). Если VS Code не найден или галочка снята, VSIX
+остаётся в `<установка>/extension/StainlessC.vsix` (на Windows — с обратными
+слешами) — его можно установить вручную командой выше.
 
 ## Создание проекта с нуля
 
@@ -227,7 +232,7 @@ VS Code»**. Она работает, если установщик нашёл C
 При первом запуске расширение попросит выбрать программатор и сохранит выбор
 в настройке `sclang.programmer`. Повторно выбрать программатор можно командой
 **StainlessC: Select Programmer**. Для последовательных программаторов
-потребуется порт (например, `COM3`); он сохраняется в
+потребуется порт (например, `/dev/cu.usbserial-0001` на macOS или `COM3` на Windows); он сохраняется в
 `sclang.programmerPort`. Скорость для последовательных программаторов можно
 задать в `sclang.baudRate`.
 
@@ -235,7 +240,7 @@ VS Code»**. Она работает, если установщик нашёл C
 
 - USBasp: `sclang.programmer = usbasp`, порт не нужен;
 - Arduino as ISP или загрузчик Arduino: `sclang.programmer = arduino`,
-  `sclang.programmerPort = COM3`, при необходимости
+  `sclang.programmerPort = /dev/cu.usbserial-0001` (macOS) или `COM3` (Windows), при необходимости
   `sclang.baudRate = 115200`;
 - AVRISP mkII: `sclang.programmer = avrispmkII`.
 
@@ -248,8 +253,8 @@ VS Code»**. Она работает, если установщик нашёл C
 Имя `<part>` выводится из `sclang.mcu` (например,
 `atmega328pb` → `m328pb`); переопределить его можно настройкой
 `sclang.avrdudePart`. Дополнительные аргументы AVRDUDE (например, `-B 8`)
-передаются через `sclang.avrdudeExtraArgs`. Если рядом с `avrdude.exe`
-найден `avrdude.conf`, расширение передаёт его через `-C`.
+передаются через `sclang.avrdudeExtraArgs`. Если рядом с `avrdude`
+найден `avrdude.conf`, расширение передаёт его через `-C`. На macOS порт можно найти командой `ls /dev/cu.*`.
 
 ## Языковой сервер (LSP)
 
@@ -320,7 +325,7 @@ VS Code»**. Она работает, если установщик нашёл C
 Если поле `program` не указано, расширение подставит отладочный ELF текущего
 файла (или проекта). Для проекта укажите путь к `<outputName>-debug.elf`.
 
-Дополнительные поля: `gdbPath` — путь к `avr-gdb.exe`; `load` — загружать ли
+Дополнительные поля: `gdbPath` — путь к `avr-gdb` (`avr-gdb.exe` на Windows); `load` — загружать ли
 ELF в цель (по умолчанию `true` для симулятора и `false` для remote);
 `additionalGdbCommands` — массив дополнительных MI-команд.
 
@@ -349,8 +354,8 @@ USART, АЦП, прерывания), поэтому прошивку с акт�
 
 | Настройка | По умолчанию | Описание |
 |---|---|---|
-| `sclang.toolchainPath` | `C:\sclang-toolchain` | Корень StainlessC AVR-тулчейна. |
-| `sclang.msys2BinPath` | `C:\msys64\usr\bin` | Каталог DLL/runtime MSYS2 для Windows. |
+| `sclang.toolchainPath` | `""` → `~/sclang-toolchain` (macOS) / `C:\sclang-toolchain` (Windows) | Корень StainlessC AVR-тулчейна. Поддерживается `~`. |
+| `sclang.msys2BinPath` | `C:\msys64\usr\bin` | Каталог DLL/runtime MSYS2 для Windows; на macOS игнорируется. |
 | `sclang.mcu` | `atmega328pb` | Микроконтроллер для `-mmcu=`. |
 | `sclang.optimization` | `-Os` | Уровень оптимизации. |
 | `sclang.extraCompilerFlags` | `[]` | Дополнительные флаги, например `-DF_CPU=16000000UL`. |
@@ -358,16 +363,16 @@ USART, АЦП, прерывания), поэтому прошивку с акт�
 | `sclang.generateHex` | `true` | Создавать ли Intel HEX вместе с ELF. |
 | `sclang.projectFile` | `sclang.project.json` | Имя манифеста многопроектной сборки. |
 | `sclang.programmer` | `""` | Программатор AVRDUDE (`-c`), например `usbasp` или `arduino`. Пусто — выбор при первом запуске. |
-| `sclang.programmerPort` | `""` | Последовательный порт программатора, например `COM3`. Для USB-программаторов оставьте пустым. |
+| `sclang.programmerPort` | `""` | Последовательный порт программатора, например `/dev/cu.usbserial-0001` (macOS) или `COM3` (Windows). Для USB-программаторов оставьте пустым. |
 | `sclang.baudRate` | `""` | Скорость (`-b`) для последовательных программаторов. Пусто — значение AVRDUDE по умолчанию. |
-| `sclang.avrdudePath` | `""` | Путь к `avrdude.exe`. Пусто — поиск в `bin` тулчейна и `PATH`. |
+| `sclang.avrdudePath` | `""` | Путь к `avrdude` (`avrdude.exe` на Windows). Пусто — поиск в `bin` тулчейна и `PATH`. |
 | `sclang.avrdudePart` | `""` | Переопределение части AVRDUDE (`-p`). Пусто — вычисляется из `sclang.mcu`. |
 | `sclang.avrdudeExtraArgs` | `[]` | Дополнительные аргументы AVRDUDE перед `-U`, например `["-B", "8"]`. |
-| `sclang.gdbPath` | `""` | Путь к `avr-gdb.exe`. Пусто — автоопределение (Atmel Studio, Microchip XC8, `C:\sclang-toolchain\bin`, `PATH`). |
+| `sclang.gdbPath` | `""` | Путь к `avr-gdb` (`avr-gdb.exe` на Windows). Пусто — автоопределение (тулчейн, Atmel Studio/Microchip XC8 на Windows, `PATH`). |
 
 ## Заголовки AVR
 
-Заголовки AVR-LibC находятся в `C:\sclang-toolchain\avr\include`. При сборке
+Заголовки AVR-LibC находятся в `~/sclang-toolchain/avr/include` (macOS) или `C:\sclang-toolchain\avr\include` (Windows). При сборке
 с `-mmcu=atmega328pb` доступны `#include <avr/io.h>`, `PORTE`, `USART1` и
 другие 328PB-специфичные определения; для ATmega328PB установлены
 `crtatmega328pb.o` и `libatmega328pb.a`.
@@ -395,4 +400,4 @@ MIT. В расширении используется модифицирован
 
 Компилятор StainlessC — независимый форк GCC 16.2.0 (GPLv3+ с GCC Runtime
 Library Exception), не GNU GCC. Сведения о лицензиях, исходниках и их
-предложении — в `THIRD-PARTY-NOTICES.md` в репозитории StainlessC.
+предложении — в `THIRD-PARTY-NOTICES.md` в репозитории StainlessCmac.

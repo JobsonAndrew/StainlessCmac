@@ -232,7 +232,7 @@ async function buildActive(argument, options) {
     const sourcePath = sourceUri.fsPath;
     const sourceDir = path.dirname(sourcePath);
     const config = getConfiguration(sourceUri);
-    const toolchainPath = String(config.get('toolchainPath') || '').trim();
+    const toolchainPath = compiler.resolveToolchainPath(config.get('toolchainPath'));
     const msys2BinPath = String(config.get('msys2BinPath') || '').trim();
     const mcu = config.get('mcu') || 'atmega328pb';
     const optimization = debug ? '-O0' : (config.get('optimization') || '-Os');
@@ -247,11 +247,6 @@ async function buildActive(argument, options) {
             : config.get('generateHex') !== false);
     const workspaceFolder = vscode.workspace.getWorkspaceFolder(sourceUri);
     const workspaceRoot = workspaceFolder ? workspaceFolder.uri.fsPath : undefined;
-
-    if (!toolchainPath) {
-        await reportMissingTool('(toolchain path is empty)', 'sclang.toolchainPath');
-        return;
-    }
 
     const compilerPath = compiler.findTool(toolchainPath, 'avr-gcc');
     const objcopyPath = compiler.findTool(toolchainPath, 'avr-objcopy');
@@ -467,10 +462,13 @@ function resolveFlashTarget(uri) {
 async function promptProgrammerPort(uri) {
     const config = getConfiguration(uri);
     const current = String(config.get('programmerPort') || '').trim();
+    const portExample = process.platform === 'win32'
+        ? 'COM3'
+        : '/dev/cu.usbserial-0001';
     const value = await vscode.window.showInputBox({
-        prompt: 'Serial port for the AVRDUDE programmer (for example COM3)',
+        prompt: `Serial port for the AVRDUDE programmer (for example ${portExample})`,
         value: current,
-        placeHolder: 'COM3',
+        placeHolder: portExample,
         validateInput: input => input.trim() ? undefined : 'Enter a serial port'
     });
     if (value === undefined) {
@@ -602,7 +600,7 @@ async function flashTarget(target) {
         const config = getConfiguration(target.uri);
         const avrdudePath = avrdude.findAvrdudePath(
             String(config.get('avrdudePath') || '').trim(),
-            String(config.get('toolchainPath') || '').trim(),
+            compiler.resolveToolchainPath(config.get('toolchainPath')),
             process.env
         );
         if (!avrdudePath || !fs.existsSync(avrdudePath)) {
@@ -647,7 +645,7 @@ async function flashTarget(target) {
             return;
         }
         const environment = compiler.buildEnvironment(
-            String(config.get('toolchainPath') || '').trim(),
+            compiler.resolveToolchainPath(config.get('toolchainPath')),
             String(config.get('msys2BinPath') || '').trim()
         );
         outputChannel.appendLine(`[StainlessC Flash] ${formatCommand(avrdudePath, args)}`);
@@ -810,7 +808,7 @@ async function buildProject(argument, options) {
     const projectWorkspace = vscode.workspace.getWorkspaceFolder(manifestUri);
     const workspaceRoot = projectWorkspace ? projectWorkspace.uri.fsPath : undefined;
     const projectDirectory = manifest.directory;
-    const toolchainPath = String(projectConfig.get('toolchainPath') || '').trim();
+    const toolchainPath = compiler.resolveToolchainPath(projectConfig.get('toolchainPath'));
     const msys2BinPath = String(projectConfig.get('msys2BinPath') || '').trim();
     const mcu = manifest.mcu || projectConfig.get('mcu') || 'atmega328pb';
     const optimization = debug
@@ -828,11 +826,6 @@ async function buildProject(argument, options) {
             : (manifest.generateHex !== undefined
                 ? manifest.generateHex
                 : projectConfig.get('generateHex') !== false));
-
-    if (!toolchainPath) {
-        await reportMissingTool('(toolchain path is empty)', 'sclang.toolchainPath');
-        return;
-    }
 
     const compilerPath = compiler.findTool(toolchainPath, 'avr-gcc');
     const objcopyPath = compiler.findTool(toolchainPath, 'avr-objcopy');
@@ -1385,10 +1378,8 @@ class SclangDebugConfigurationProvider {
                 if (configuredGdb) {
                     config.gdbPath = configuredGdb;
                 } else {
-                    const toolchainPath = String(settings.get('toolchainPath') || '').trim();
-                    const bundledGdb = toolchainPath
-                        ? compiler.findTool(toolchainPath, 'avr-gdb')
-                        : '';
+                    const toolchainPath = compiler.resolveToolchainPath(settings.get('toolchainPath'));
+                    const bundledGdb = compiler.findTool(toolchainPath, 'avr-gdb');
                     if (bundledGdb && fs.existsSync(bundledGdb)) {
                         config.gdbPath = bundledGdb;
                     }

@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const compiler = require('./compiler');
 
 const PROGRAMMERS = [
     { value: 'usbasp', description: 'USBasp (USB)', serial: false },
@@ -45,7 +46,7 @@ function findAvrdudePath(configuredPath, toolchainPath, environment) {
     if (explicit) {
         return explicit;
     }
-    const toolchain = String(toolchainPath || '').trim();
+    const toolchain = compiler.resolveToolchainPath(toolchainPath);
     if (toolchain) {
         const names = process.platform === 'win32'
             ? ['avrdude.exe', 'avrdude']

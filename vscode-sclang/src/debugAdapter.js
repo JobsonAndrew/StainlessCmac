@@ -1,7 +1,9 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const compiler = require('./compiler');
 const {
     DebugSession,
     InitializedEvent,
@@ -51,6 +53,13 @@ function findGdbPath() {
             'C:\\Program Files (x86)\\Atmel\\Studio\\7.0\\toolchain\\avr8\\avr8-gnu-toolchain\\bin\\avr-gdb.exe',
             'C:\\Program Files\\Atmel\\Studio\\7.0\\toolchain\\avr8\\avr8-gnu-toolchain\\bin\\avr-gdb.exe',
             'C:\\Program Files\\Microchip\\xc8\\v2.36\\avr\\bin\\avr-gdb.exe'
+        );
+    } else {
+        candidates.push(
+            path.join(compiler.defaultToolchainPath(), 'bin', 'avr-gdb'),
+            path.join(os.homedir(), 'sclang-toolchain', 'bin', 'avr-gdb'),
+            '/opt/homebrew/bin/avr-gdb',
+            '/usr/local/bin/avr-gdb'
         );
     }
     for (const candidate of candidates) {

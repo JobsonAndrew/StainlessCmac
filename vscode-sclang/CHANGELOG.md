@@ -1,5 +1,24 @@
 # Change Log
 
+## 0.9.2-macos (macOS port)
+
+- Add a native macOS AVR8 toolchain build: GCC 16.2.0 (StainlessC),
+  Binutils 2.47, AVR-LibC 2.3.2, AVR-GDB 17.2, AVRDUDE 8.3 and libusb 1.0.30.
+  The build script is `installer-macos/build-toolchain.sh`; it requires no
+  Homebrew, MSYS2 or Rosetta and links host libraries statically.
+- Add `installer-macos/install.sh` and `uninstall.sh`: the package is installed
+  into `~/sclang-toolchain` without `sudo`, the shell PATH is updated and the
+  extension is installed when the VS Code CLI is available.
+- The default toolchain directory is now platform-specific: the empty
+  `sclang.toolchainPath` setting resolves to `~/sclang-toolchain` on macOS and
+  to `C:\sclang-toolchain` on Windows. `~` and `~/...` are expanded.
+- The extension and LSP resolve the default toolchain path, find `avr-gdb` in
+  the macOS toolchain, and use macOS serial-port examples
+  (`/dev/cu.usbserial-0001`) instead of `COM3` when appropriate.
+- Documentation, the toolchain README, license notices and the extension
+  packaging are updated for the macOS port. The Windows installer and its
+  artifacts are kept unchanged.
+
 ## 0.9.2
 
 - Add [THIRD-PARTY-NOTICES.md](https://github.com/JobsonAndrew/StainlessC/blob/v0.9.2/THIRD-PARTY-NOTICES.md) with the component
