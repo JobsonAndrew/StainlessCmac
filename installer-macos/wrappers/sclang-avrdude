@@ -1,0 +1,16 @@
+#!/bin/sh
+# StainlessC avrdude wrapper. Uses the avrdude.conf shipped next to the
+# executable unless the caller passes an explicit -C/--config option.
+SCLANG_BIN=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+PATH="$SCLANG_BIN:$PATH"
+export PATH
+has_config=0
+for arg in "$@"; do
+    case "$arg" in
+        -C|--config) has_config=1 ;;
+    esac
+done
+if [ "$has_config" -eq 0 ] && [ -f "$SCLANG_BIN/avrdude.conf" ]; then
+    set -- -C "$SCLANG_BIN/avrdude.conf" "$@"
+fi
+exec "$SCLANG_BIN/avrdude" "$@"

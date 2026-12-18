@@ -1,0 +1,7 @@
+#!/bin/sh
+# StainlessC AVR compiler wrapper. Adds the toolchain bin directory to PATH so
+# that cc1, avr-as and avr-ld are found even when the directory is not in PATH.
+SCLANG_BIN=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+PATH="$SCLANG_BIN:$PATH"
+export PATH
+exec "$SCLANG_BIN/avr-gcc" "$@"

@@ -74,3 +74,12 @@ stamp-*
 
 # StainlessC example build output
 sclang-examples/build/
+
+# macOS
+.DS_Store
+._*
+
+# macOS toolchain build/package artifacts
+/installer-macos/stage/
+/installer-macos/dist/
+/installer-macos/cache/

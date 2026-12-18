@@ -1,3 +1,6 @@
+> Этот установщик предназначен только для Windows. Нативная сборка и
+> установка для macOS описаны в [installer-macos/README.md](../installer-macos/README.md).
+
 # Установщик StainlessC Toolchain
 
 `StainlessC-Toolchain-0.9.2-setup.exe` — установщик Windows для AVR8-тулчейна
@@ -134,6 +137,7 @@ AVR-GDB берётся из `vendor\gdb`.
   VS Code по галочке. Если VS Code не найден или галочка снята, VSIX остаётся
   в каталоге установки; его можно поставить вручную:
   `code --install-extension <установка>\extension\StainlessC.vsix`.
-- Полный исходный код StainlessC (форк GCC) — в репозитории
+- Полный исходный код StainlessC (форк GCC) — в этом репозитории
+  https://github.com/JobsonAndrew/StainlessCmac и в исходном проекте
   https://github.com/JobsonAndrew/StainlessC; исходники Binutils, AVR-LibC и
   MSYS2 — в соответствующих upstream-проектах.

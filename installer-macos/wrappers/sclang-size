@@ -1,0 +1,6 @@
+#!/bin/sh
+# StainlessC avr-size wrapper.
+SCLANG_BIN=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+PATH="$SCLANG_BIN:$PATH"
+export PATH
+exec "$SCLANG_BIN/avr-size" "$@"

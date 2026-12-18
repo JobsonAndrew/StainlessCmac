@@ -1,15 +1,16 @@
 # Тесты методов StainlessC
 
 Проверяют контекстный указатель `self` и возможные конфликты имени в
-StainlessC-методах. Запуск из MSYS2 Bash:
+StainlessC-методах. Запуск из терминала macOS/Linux (bash) или MSYS2 Bash:
 
 ```bash
 bash sclang-tests/methods/run-tests.sh
 ```
 
 Скрипт использует `avr-gcc` из `PATH`, а если его нет — ищет компилятор в
-`/c/sclang-toolchain/bin` и `/c/avrgc-build/install/bin`. Другой компилятор
-можно указать переменной `AVR_GCC`.
+`$HOME/sclang-toolchain/bin` (macOS/Linux), `${SCLANG_TOOLCHAIN:-...}/bin`,
+`/c/sclang-toolchain/bin` и `/c/avrgc-build/install/bin` (Windows/MSYS2).
+Другой компилятор можно указать переменной `AVR_GCC`.
 
 Проверяется:
 

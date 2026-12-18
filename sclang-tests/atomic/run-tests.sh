@@ -13,9 +13,13 @@ ROOT=$(cd "$(dirname "$0")" && pwd)
 AVR_GCC=${AVR_GCC:-avr-gcc}
 
 if ! command -v "$AVR_GCC" >/dev/null 2>&1; then
-  for dir in /c/sclang-toolchain/bin /c/avrgc-build/install/bin; do
+  for dir in \
+      "${SCLANG_TOOLCHAIN:-$HOME/sclang-toolchain}/bin" \
+      "$HOME/sclang-toolchain/bin" \
+      /c/sclang-toolchain/bin /c/avrgc-build/install/bin; do
     if [ -x "$dir/avr-gcc" ] || [ -x "$dir/avr-gcc.exe" ]; then
-      PATH="$dir:/c/msys64/usr/bin:$PATH"
+      PATH="$dir:$PATH"
+      case "$dir" in /c/*) PATH="$PATH:/c/msys64/usr/bin" ;; esac
       export PATH
       break
     fi

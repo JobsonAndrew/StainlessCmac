@@ -191,6 +191,11 @@ ticks @+= 1;           // атомарный read-modify-write
   прерываний.
 - Пример `sclang-examples/atomic.scl` собирается для ATmega328PB; тесты
   находятся в `sclang-tests/atomic/run-tests.sh`.
+- Тулчейн собран и проверен на macOS 27.2 (Apple Silicon, arm64):
+  `installer-macos/build-toolchain.sh` собирает StainlessC (GCC 16.2.0),
+  Binutils 2.47, AVR-LibC 2.3.2, AVR-GDB 17.2 и AVRDUDE 8.3; примеры и тесты
+  проходят self-test из `installer-macos/build-installer.sh`. Для Intel Mac
+  предусмотрена сборка из исходников тем же скриптом.
 
 Текущие ограничения методов (MVP):
 

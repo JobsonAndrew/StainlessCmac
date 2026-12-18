@@ -168,8 +168,16 @@ int main(void)
 
 StainlessC-расширения включены по умолчанию. Собранный тулчейн:
 
+```bash
+# macOS (после установки тулчейна 0.9.2 или source ~/sclang-toolchain/sclang-env.sh)
+sclang-gcc -mmcu=atmega328pb -Os app.scl -o app.elf
+sclang-objcopy -O ihex app.elf app.hex
+```
+
 ```powershell
+# Windows
 C:\sclang-toolchain\bin\sclang-gcc.cmd -mmcu=atmega328pb -Os app.scl -o app.elf
+C:\sclang-toolchain\bin\sclang-objcopy.cmd -O ihex app.elf app.hex
 ```
 
 - `.scl` и `.sclang` драйвер компилирует как C.
