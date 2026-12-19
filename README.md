@@ -247,14 +247,26 @@ sclang-gdb led.elf
 
 ## Расширение VS Code
 
-Команды **StainlessC: Build Active File**, **Build Project**, **Build and
-Flash**, **Flash HEX** и **Format Document** работают с тулчейном из
-`sclang.toolchainPath`. На macOS значение по умолчанию — `~/sclang-toolchain`;
-если тулчейн установлен в другой каталог, укажите путь в настройке. Для
-файлов `.scl`/`.sclang` форматирование доступно также через стандартное
-Format Document и Format on Save; для `.c` используйте
-**StainlessC: Format Document** — она назначена на `Ctrl+Alt+F`
-(`Control+Option+F` на macOS). Установка из репозитория:
+Команды **StainlessC: Build Active File**, **Build Project**, **Rebuild
+Firmware**, **Build and Flash**, **Flash HEX**, **Run in AVR-GDB Simulator** и
+**Format Document** работают с тулчейном из `sclang.toolchainPath`. На macOS
+значение по умолчанию — `~/sclang-toolchain`; если тулчейн установлен в другой
+каталог, укажите путь в настройке. Сборка создаёт `.elf`, `.hex` и `.bin`
+(`.bin` управляется настройкой `sclang.generateBin`). Для `.scl`/`.sclang`
+форматирование доступно также через стандартное Format Document и Format on
+Save; для `.c` используйте **StainlessC: Format Document**.
+
+Основные сочетания (на macOS `Ctrl+Alt` = `Control+Option`):
+
+- `Ctrl+Alt+B` — Build Active File;
+- `Ctrl+Alt+Shift+B` — Build Project;
+- `Ctrl+Alt+R` — Rebuild Firmware (clean + build);
+- `Ctrl+Alt+U` — Build and Flash (пересобрать и прошить);
+- `Ctrl+Alt+Shift+U` — Flash HEX (прошить уже собранный HEX);
+- `Ctrl+Alt+D` — Run in AVR-GDB Simulator (отладочная сборка + запуск);
+- `Ctrl+Alt+F` — Format Document.
+
+Установка из репозитория:
 
 ```bash
 code --install-extension vscode-sclang/StainlessC-0.9.2.vsix
@@ -337,8 +349,9 @@ macOS-пакет и в macOS-сборке не используется.
 - [sclang-tests/](sclang-tests/) — тесты атомарных операторов и методов.
 - [vscode-sclang/README.md](vscode-sclang/README.md) — расширение VS Code:
   подсветка StainlessC, языковой сервер (LSP), создание нового проекта,
-  сборка одиночных файлов и проектов по `sclang.project.json`, форматирование,
-  прошивка через AVRDUDE и отладка через AVR-GDB.
+  сборка одиночных файлов и проектов по `sclang.project.json`, генерация
+  `.elf`/`.hex`/`.bin`, Rebuild, форматирование, прошивка через AVRDUDE и
+  отладка/симулятор через AVR-GDB.
 
 ## Состав репозитория
 

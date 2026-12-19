@@ -30,6 +30,7 @@ const DEFAULT_SETTINGS = {
     extraCompilerFlags: [],
     outputDirectory: 'build',
     generateHex: true,
+    generateBin: true,
     projectFile: 'sclang.project.json'
 };
 

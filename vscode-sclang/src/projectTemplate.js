@@ -36,7 +36,8 @@ function createManifest(options) {
         linkerFlags: ['-mrelax', '-Wl,--gc-sections'],
         outputDirectory: 'build',
         outputName: sanitizeOutputName(name),
-        generateHex: true
+        generateHex: true,
+        generateBin: true
     }, null, 2) + '\n';
 }
 
@@ -92,21 +93,22 @@ function createReadme(options) {
         '',
         '- Open this folder in VS Code.',
         '- Run **StainlessC: Build Project** (`Ctrl+Alt+Shift+B`) or click **Project** in the status bar.',
-        '- The output is written to `build/` (`.elf` and `.hex`).',
+        '- Run **StainlessC: Rebuild Firmware** (`Ctrl+Alt+R`) for a clean rebuild.',
+        '- The output is written to `build/` (`.elf`, `.hex` and `.bin`).',
         '',
         '## Flash',
         '',
         '- Connect a programmer (USBasp, Arduino as ISP, AVRISP mkII, ...).',
-        '- Run **StainlessC: Build and Flash** or **StainlessC: Flash HEX**.',
+        '- Run **StainlessC: Build and Flash** (`Ctrl+Alt+U`) or **StainlessC: Flash HEX** (`Ctrl+Alt+Shift+U`).',
         '- Choose the programmer on first use. For a serial bootloader, also set the port',
         '  (for example `/dev/cu.usbserial-0001` on macOS or `COM3` on Windows) and the',
         '  baud rate (for example `115200`).',
         '',
         '## Debug',
         '',
-        '1. Run **StainlessC: Build Debug File**.',
-        '2. Open **Run and Debug**, create a `sclang` launch configuration, and start it.',
-        '3. Use the AVR-GDB simulator or a remote GDB server.',
+        '1. Press `Ctrl+Alt+D` (**StainlessC: Run in AVR-GDB Simulator**), or run',
+        '   **StainlessC: Build Debug File** and start a `sclang` launch configuration.',
+        '2. Use the AVR-GDB simulator or a remote GDB server.',
         '',
         'The MCU and clock frequency are configured in `sclang.project.json`.',
         'If the board runs at another frequency, change `-DF_CPU=...` there.',

@@ -163,8 +163,13 @@ function getOutputPaths(sourcePath, outputDirectory, workspaceFolder) {
         sourceDir,
         outDir,
         elfPath: path.join(outDir, `${baseName}.elf`),
-        hexPath: path.join(outDir, `${baseName}.hex`)
+        hexPath: path.join(outDir, `${baseName}.hex`),
+        binPath: path.join(outDir, `${baseName}.bin`)
     };
+}
+
+function buildObjcopyArguments(format, inputPath, outputPath) {
+    return ['-O', format, inputPath, outputPath];
 }
 
 function buildCompilerArguments(options) {
@@ -261,6 +266,7 @@ module.exports = {
     parseDiagnostics,
     resolveOutputDirectory,
     getOutputPaths,
+    buildObjcopyArguments,
     buildCompilerArguments,
     buildProjectCompileArguments,
     buildProjectLinkArguments,

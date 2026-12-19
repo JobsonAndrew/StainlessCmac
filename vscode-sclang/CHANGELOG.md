@@ -9,6 +9,13 @@
   Document, Format on Save) and the **StainlessC: Format Document** command for
   `.scl`/`.sclang`/`.c`/`.cpp` files. The command is bound to `Ctrl+Alt+F`
   (`Control+Option+F` on macOS).
+- Generate a raw `.bin` next to `.hex` (controlled by `sclang.generateBin`
+  and the project manifest field `generateBin`). The build result offers a
+  **Reveal BIN** action.
+- Add the **StainlessC: Rebuild Firmware** command (clean + build) and the
+  **StainlessC: Run in AVR-GDB Simulator** command (debug build + launch).
+- Add keybindings: `Ctrl+Alt+R` (rebuild), `Ctrl+Alt+D` (simulator),
+  `Ctrl+Alt+U` (build and flash) and `Ctrl+Alt+Shift+U` (flash existing HEX).
 - Add a native macOS AVR8 toolchain build: GCC 16.2.0 (StainlessC),
   Binutils 2.47, AVR-LibC 2.3.2, AVR-GDB 17.2, AVRDUDE 8.3 and libusb 1.0.30.
   The build script is `installer-macos/build-toolchain.sh`; it requires no

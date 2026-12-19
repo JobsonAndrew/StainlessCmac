@@ -44,8 +44,10 @@
     "onCommand:sclang.buildActive",
     "onCommand:sclang.buildDebug",
     "onCommand:sclang.buildProject",
+    "onCommand:sclang.rebuild",
     "onCommand:sclang.flash",
     "onCommand:sclang.flashHex",
+    "onCommand:sclang.simulate",
     "onCommand:sclang.selectProgrammer",
     "onCommand:sclang.selectMcu",
     "onCommand:sclang.clean",
@@ -111,6 +113,11 @@
         "icon": "$(rocket)"
       },
       {
+        "command": "sclang.rebuild",
+        "title": "Rebuild Firmware",
+        "category": "StainlessC"
+      },
+      {
         "command": "sclang.flash",
         "title": "Build and Flash",
         "category": "StainlessC",
@@ -119,6 +126,11 @@
       {
         "command": "sclang.flashHex",
         "title": "Flash HEX",
+        "category": "StainlessC"
+      },
+      {
+        "command": "sclang.simulate",
+        "title": "Run in AVR-GDB Simulator",
         "category": "StainlessC"
       },
       {
@@ -195,6 +207,26 @@
       {
         "command": "sclang.buildProject",
         "key": "ctrl+alt+shift+b",
+        "when": "editorLangId == sclang || editorLangId == c || editorLangId == cpp"
+      },
+      {
+        "command": "sclang.rebuild",
+        "key": "ctrl+alt+r",
+        "when": "editorLangId == sclang || editorLangId == c || editorLangId == cpp"
+      },
+      {
+        "command": "sclang.flashHex",
+        "key": "ctrl+alt+shift+u",
+        "when": "editorLangId == sclang || editorLangId == c || editorLangId == cpp"
+      },
+      {
+        "command": "sclang.flash",
+        "key": "ctrl+alt+u",
+        "when": "editorLangId == sclang || editorLangId == c || editorLangId == cpp"
+      },
+      {
+        "command": "sclang.simulate",
+        "key": "ctrl+alt+d",
         "when": "editorLangId == sclang || editorLangId == c || editorLangId == cpp"
       },
       {
@@ -318,6 +350,12 @@
           "default": true,
           "scope": "resource",
           "description": "Generate an Intel HEX file in addition to the ELF file."
+        },
+        "sclang.generateBin": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Generate a raw binary (.bin) file in addition to the ELF file."
         },
         "sclang.projectFile": {
           "type": "string",

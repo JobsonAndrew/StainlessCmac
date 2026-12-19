@@ -77,6 +77,16 @@ function testCompilerHelpers() {
     );
     assert.strictEqual(outputs.elfPath, path.join(workspaceDir, 'build', 'main.elf'));
     assert.strictEqual(outputs.hexPath, path.join(workspaceDir, 'build', 'main.hex'));
+    assert.strictEqual(outputs.binPath, path.join(workspaceDir, 'build', 'main.bin'));
+
+    assert.deepStrictEqual(
+        compiler.buildObjcopyArguments('ihex', 'app.elf', 'app.hex'),
+        ['-O', 'ihex', 'app.elf', 'app.hex']
+    );
+    assert.deepStrictEqual(
+        compiler.buildObjcopyArguments('binary', 'app.elf', 'app.bin'),
+        ['-O', 'binary', 'app.elf', 'app.bin']
+    );
 
     const args = compiler.buildCompilerArguments({
         mcu: 'atmega328pb',
@@ -265,13 +275,17 @@ function testProjectTemplate() {
     assert.deepStrictEqual(manifest.includeDirectories, ['src']);
     assert.ok(manifest.compilerFlags.includes('-DF_CPU=16000000UL'));
     assert.strictEqual(manifest.generateHex, true);
+    assert.strictEqual(manifest.generateBin, true);
 
     const source = projectTemplate.createMainSource();
     assert.ok(source.includes('Blink_t::init'));
     assert.ok(source.includes('Blink_t::toggle'));
     assert.ok(source.includes('self->port'));
     assert.ok(source.includes('_delay_ms(500)'));
-    assert.ok(projectTemplate.createReadme({ name: 'My Project' }).includes('Build Project'));
+    const readme = projectTemplate.createReadme({ name: 'My Project' });
+    assert.ok(readme.includes('Build Project'));
+    assert.ok(readme.includes('.bin'));
+    assert.ok(readme.includes('Run in AVR-GDB Simulator'));
     assert.strictEqual(projectTemplate.createGitignore(), 'build/\n');
 }
 
@@ -336,6 +350,19 @@ function testProjectHelpers() {
         assert.throws(
             () => project.normalizeManifest({}, path.join(tempRoot, 'sclang.project.json')),
             /non-empty "sources"/
+        );
+        const binaryManifest = project.normalizeManifest(
+            { sources: ['src/*.scl'], generateHex: false, generateBin: true },
+            path.join(tempRoot, 'sclang.project.json')
+        );
+        assert.strictEqual(binaryManifest.generateHex, false);
+        assert.strictEqual(binaryManifest.generateBin, true);
+        assert.throws(
+            () => project.normalizeManifest(
+                { sources: ['src/*.scl'], generateBin: 'yes' },
+                path.join(tempRoot, 'sclang.project.json')
+            ),
+            /"generateBin" must be a boolean/
         );
         assert.strictEqual(
             project.getObjectRelativePath(
@@ -524,6 +551,52 @@ async function testGrammar() {
     assert.ok(injection.injectionSelector.includes('source.cpp'));
 }
 
+async function testBuildOutputGeneration() {
+    const toolchainPath = compiler.resolveToolchainPath('');
+    const compilerPath = compiler.findTool(toolchainPath, 'avr-gcc');
+    const objcopyPath = compiler.findTool(toolchainPath, 'avr-objcopy');
+    if (!fs.existsSync(compilerPath) || !fs.existsSync(objcopyPath)) {
+        console.log('Skipping build output generation test: StainlessC toolchain not found.');
+        return;
+    }
+
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sclang-build-output-'));
+    try {
+        const sourcePath = path.join(tempDir, 'main.scl');
+        const elfPath = path.join(tempDir, 'main.elf');
+        const hexPath = path.join(tempDir, 'main.hex');
+        const binPath = path.join(tempDir, 'main.bin');
+        fs.writeFileSync(sourcePath, 'int main(void) { return 0; }\n');
+
+        const environment = compiler.buildEnvironment(toolchainPath);
+        const compile = await compiler.runProcess(
+            compilerPath,
+            compiler.buildCompilerArguments({
+                mcu: 'atmega328pb',
+                optimization: '-Os',
+                extraFlags: [],
+                outputPath: elfPath,
+                sourcePath
+            }),
+            { cwd: tempDir, env: environment }
+        );
+        assert.strictEqual(compile.code, 0, compile.stderr);
+
+        for (const [format, outputPath] of [['ihex', hexPath], ['binary', binPath]]) {
+            const result = await compiler.runProcess(
+                objcopyPath,
+                compiler.buildObjcopyArguments(format, elfPath, outputPath),
+                { cwd: tempDir, env: environment }
+            );
+            assert.strictEqual(result.code, 0, result.stderr);
+            assert.ok(fs.existsSync(outputPath), `${format} output must exist`);
+            assert.ok(fs.statSync(outputPath).size > 0, `${format} output must not be empty`);
+        }
+    } finally {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+}
+
 async function testFormatter() {
     const input = 'stdin support for the formatter';
     const echoScript = "process.stdin.on('data', d => process.stdout.write(d));";
@@ -566,6 +639,7 @@ async function testFormatter() {
     testDebugProtocolHelpers();
     testAvrdudeHelpers();
     testProjectTemplate();
+    await testBuildOutputGeneration();
     await testFormatter();
     await testGrammar();
     await testAtomicHighlighting();

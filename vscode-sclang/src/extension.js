@@ -211,6 +211,48 @@ async function reportMissingTool(toolPath, setting) {
     }
 }
 
+async function generateImageFile(
+    objcopyPath,
+    format,
+    elfPath,
+    outputPath,
+    environment,
+    cwd,
+    progress,
+    label
+) {
+    progress.report({ message: `Generating ${label}...` });
+    const objcopyArgs = compiler.buildObjcopyArguments(format, elfPath, outputPath);
+    outputChannel.appendLine(formatCommand(objcopyPath, objcopyArgs));
+    const result = await compiler.runProcess(
+        objcopyPath,
+        objcopyArgs,
+        { cwd, env: environment }
+    );
+    logProcessOutput(result);
+    if (result.spawnError) {
+        const action = await vscode.window.showErrorMessage(
+            `StainlessC: cannot start ${objcopyPath}: ${result.spawnError.message}`,
+            showSettingsAction()
+        );
+        if (action === showSettingsAction()) {
+            await vscode.commands.executeCommand(
+                'workbench.action.openSettings',
+                'sclang.toolchainPath'
+            );
+        }
+        return false;
+    }
+    if (result.code !== 0) {
+        outputChannel.show(true);
+        vscode.window.showErrorMessage(
+            'StainlessC: avr-objcopy failed. See the StainlessC output channel.'
+        );
+        return false;
+    }
+    return true;
+}
+
 async function buildActive(argument, options) {
     const debug = Boolean(options && options.debug);
     if (isBuilding) {
@@ -246,6 +288,9 @@ async function buildActive(argument, options) {
         : (options && options.forceHex
             ? true
             : config.get('generateHex') !== false);
+    const generateBin = debug
+        ? false
+        : config.get('generateBin') !== false;
     const workspaceFolder = vscode.workspace.getWorkspaceFolder(sourceUri);
     const workspaceRoot = workspaceFolder ? workspaceFolder.uri.fsPath : undefined;
 
@@ -255,7 +300,7 @@ async function buildActive(argument, options) {
         await reportMissingTool(compilerPath, 'sclang.toolchainPath');
         return;
     }
-    if (generateHex && !fs.existsSync(objcopyPath)) {
+    if ((generateHex || generateBin) && !fs.existsSync(objcopyPath)) {
         await reportMissingTool(objcopyPath, 'sclang.toolchainPath');
         return;
     }
@@ -269,7 +314,8 @@ async function buildActive(argument, options) {
         outputs = {
             ...outputs,
             elfPath: outputs.elfPath.replace(/\.elf$/i, '-debug.elf'),
-            hexPath: outputs.hexPath.replace(/\.hex$/i, '-debug.hex')
+            hexPath: outputs.hexPath.replace(/\.hex$/i, '-debug.hex'),
+            binPath: outputs.binPath.replace(/\.bin$/i, '-debug.bin')
         };
     }
     try {
@@ -340,39 +386,18 @@ async function buildActive(argument, options) {
                 }
 
                 if (generateHex) {
-                    progress.report({ message: 'Generating HEX...' });
-                    const objcopyArgs = [
-                        '-O', 'ihex',
-                        outputs.elfPath,
-                        outputs.hexPath
-                    ];
-                    outputChannel.appendLine(
-                        formatCommand(objcopyPath, objcopyArgs)
-                    );
-                    const objcopyResult = await compiler.runProcess(
-                        objcopyPath,
-                        objcopyArgs,
-                        { cwd: sourceDir, env: environment }
-                    );
-                    logProcessOutput(objcopyResult);
-                    if (objcopyResult.spawnError) {
-                        const action = await vscode.window.showErrorMessage(
-                            `StainlessC: cannot start ${objcopyPath}: ${objcopyResult.spawnError.message}`,
-                            showSettingsAction()
-                        );
-                        if (action === showSettingsAction()) {
-                            await vscode.commands.executeCommand(
-                                'workbench.action.openSettings',
-                                'sclang.toolchainPath'
-                            );
-                        }
+                    if (!await generateImageFile(
+                        objcopyPath, 'ihex', outputs.elfPath, outputs.hexPath,
+                        environment, sourceDir, progress, 'HEX'
+                    )) {
                         return;
                     }
-                    if (objcopyResult.code !== 0) {
-                        outputChannel.show(true);
-                        vscode.window.showErrorMessage(
-                            'StainlessC: avr-objcopy failed. See the StainlessC output channel.'
-                        );
+                }
+                if (generateBin) {
+                    if (!await generateImageFile(
+                        objcopyPath, 'binary', outputs.elfPath, outputs.binPath,
+                        environment, sourceDir, progress, 'BIN'
+                    )) {
                         return;
                     }
                 }
@@ -381,9 +406,18 @@ async function buildActive(argument, options) {
                 if (generateHex) {
                     outputChannel.appendLine(`[StainlessC] HEX: ${outputs.hexPath}`);
                 }
+                if (generateBin) {
+                    outputChannel.appendLine(`[StainlessC] BIN: ${outputs.binPath}`);
+                }
                 outputChannel.appendLine('[StainlessC] Build finished.');
 
-                const actions = generateHex ? ['Open HEX'] : [];
+                const actions = [];
+                if (generateHex) {
+                    actions.push('Open HEX');
+                }
+                if (generateBin) {
+                    actions.push('Reveal BIN');
+                }
                 vscode.window
                     .showInformationMessage(
                         `StainlessC: build finished — ${path.basename(sourcePath)} (${mcu})`,
@@ -401,6 +435,17 @@ async function buildActive(argument, options) {
                             } catch (error) {
                                 vscode.window.showErrorMessage(
                                     `StainlessC: cannot open ${outputs.hexPath}: ${error.message}`
+                                );
+                            }
+                        } else if (action === 'Reveal BIN') {
+                            try {
+                                await vscode.commands.executeCommand(
+                                    'revealFileInOS',
+                                    vscode.Uri.file(outputs.binPath)
+                                );
+                            } catch (error) {
+                                vscode.window.showErrorMessage(
+                                    `StainlessC: cannot reveal ${outputs.binPath}: ${error.message}`
                                 );
                             }
                         }
@@ -827,6 +872,11 @@ async function buildProject(argument, options) {
             : (manifest.generateHex !== undefined
                 ? manifest.generateHex
                 : projectConfig.get('generateHex') !== false));
+    const generateBin = debug
+        ? false
+        : (manifest.generateBin !== undefined
+            ? manifest.generateBin
+            : projectConfig.get('generateBin') !== false);
 
     const compilerPath = compiler.findTool(toolchainPath, 'avr-gcc');
     const objcopyPath = compiler.findTool(toolchainPath, 'avr-objcopy');
@@ -834,7 +884,7 @@ async function buildProject(argument, options) {
         await reportMissingTool(compilerPath, 'sclang.toolchainPath');
         return;
     }
-    if (generateHex && !fs.existsSync(objcopyPath)) {
+    if ((generateHex || generateBin) && !fs.existsSync(objcopyPath)) {
         await reportMissingTool(objcopyPath, 'sclang.toolchainPath');
         return;
     }
@@ -858,6 +908,7 @@ async function buildProject(argument, options) {
     const outputBase = `${manifest.outputName}${debug ? '-debug' : ''}`;
     const elfPath = path.join(outDir, `${outputBase}.elf`);
     const hexPath = path.join(outDir, `${outputBase}.hex`);
+    const binPath = path.join(outDir, `${outputBase}.bin`);
     const includeDirectories = manifest.includeDirectories
         .map(directory => path.resolve(projectDirectory, directory));
 
@@ -988,31 +1039,18 @@ async function buildProject(argument, options) {
                 }
 
                 if (generateHex) {
-                    progress.report({ message: 'Generating HEX...' });
-                    const objcopyArgs = [
-                        '-O', 'ihex',
-                        elfPath,
-                        hexPath
-                    ];
-                    outputChannel.appendLine(formatCommand(objcopyPath, objcopyArgs));
-                    const objcopyResult = await compiler.runProcess(
-                        objcopyPath,
-                        objcopyArgs,
-                        { cwd: projectDirectory, env: environment }
-                    );
-                    logProcessOutput(objcopyResult);
-                    if (objcopyResult.spawnError) {
-                        await vscode.window.showErrorMessage(
-                            `StainlessC: cannot start ${objcopyPath}: ${objcopyResult.spawnError.message}`,
-                            showSettingsAction()
-                        );
+                    if (!await generateImageFile(
+                        objcopyPath, 'ihex', elfPath, hexPath,
+                        environment, projectDirectory, progress, 'HEX'
+                    )) {
                         return;
                     }
-                    if (objcopyResult.code !== 0) {
-                        outputChannel.show(true);
-                        vscode.window.showErrorMessage(
-                            'StainlessC: avr-objcopy failed. See the StainlessC output channel.'
-                        );
+                }
+                if (generateBin) {
+                    if (!await generateImageFile(
+                        objcopyPath, 'binary', elfPath, binPath,
+                        environment, projectDirectory, progress, 'BIN'
+                    )) {
                         return;
                     }
                 }
@@ -1021,9 +1059,18 @@ async function buildProject(argument, options) {
                 if (generateHex) {
                     outputChannel.appendLine(`[StainlessC] HEX: ${hexPath}`);
                 }
+                if (generateBin) {
+                    outputChannel.appendLine(`[StainlessC] BIN: ${binPath}`);
+                }
                 outputChannel.appendLine('[StainlessC] Project build finished.');
 
-                const actions = generateHex ? ['Open HEX'] : [];
+                const actions = [];
+                if (generateHex) {
+                    actions.push('Open HEX');
+                }
+                if (generateBin) {
+                    actions.push('Reveal BIN');
+                }
                 vscode.window
                     .showInformationMessage(
                         `StainlessC: project build finished — ${manifest.name} (${mcu})`,
@@ -1043,12 +1090,146 @@ async function buildProject(argument, options) {
                                     `StainlessC: cannot open ${hexPath}: ${error.message}`
                                 );
                             }
+                        } else if (action === 'Reveal BIN') {
+                            try {
+                                await vscode.commands.executeCommand(
+                                    'revealFileInOS',
+                                    vscode.Uri.file(binPath)
+                                );
+                            } catch (error) {
+                                vscode.window.showErrorMessage(
+                                    `StainlessC: cannot reveal ${binPath}: ${error.message}`
+                                );
+                            }
                         }
                     });
             }
         );
     } finally {
         isBuilding = false;
+    }
+}
+
+async function rebuildFirmware(argument) {
+    if (isBuilding) {
+        vscode.window.showInformationMessage('StainlessC: a build is already running.');
+        return;
+    }
+    if (isFlashing) {
+        vscode.window.showInformationMessage('StainlessC: flashing is already running.');
+        return;
+    }
+
+    const sourceUri = resolveSourceUri(argument);
+    if (!sourceUri || !isBuildable(sourceUri)) {
+        vscode.window.showErrorMessage(
+            'StainlessC: open a .c, .scl or .sclang source file first.'
+        );
+        return;
+    }
+
+    try {
+        if (findProjectForUri(sourceUri)) {
+            const target = projectOutputsForUri(sourceUri);
+            if (!target) {
+                vscode.window.showErrorMessage('StainlessC: cannot resolve project build outputs.');
+                return;
+            }
+            for (const file of [target.elfPath, target.hexPath, target.binPath]) {
+                if (fs.existsSync(file)) {
+                    fs.rmSync(file, { force: true });
+                }
+            }
+            const objDir = path.join(target.outDir, 'obj');
+            if (fs.existsSync(objDir)) {
+                fs.rmSync(objDir, { recursive: true, force: true });
+            }
+            await buildProject(sourceUri);
+        } else {
+            const config = getConfiguration(sourceUri);
+            const workspaceFolder = vscode.workspace.getWorkspaceFolder(sourceUri);
+            const outputs = compiler.getOutputPaths(
+                sourceUri.fsPath,
+                config.get('outputDirectory'),
+                workspaceFolder ? workspaceFolder.uri.fsPath : undefined
+            );
+            for (const file of [outputs.elfPath, outputs.hexPath, outputs.binPath]) {
+                if (fs.existsSync(file)) {
+                    fs.rmSync(file, { force: true });
+                }
+            }
+            await buildActive(sourceUri);
+        }
+    } catch (error) {
+        vscode.window.showErrorMessage(`StainlessC: rebuild failed: ${error.message}`);
+    }
+}
+
+async function runSimulator(argument) {
+    if (isBuilding) {
+        vscode.window.showInformationMessage('StainlessC: a build is already running.');
+        return;
+    }
+    if (isFlashing) {
+        vscode.window.showInformationMessage('StainlessC: flashing is already running.');
+        return;
+    }
+
+    const sourceUri = resolveSourceUri(argument);
+    if (!sourceUri || !isBuildable(sourceUri)) {
+        vscode.window.showErrorMessage(
+            'StainlessC: open a .c, .scl or .sclang source file first.'
+        );
+        return;
+    }
+
+    const program = debugProgramForUri(sourceUri);
+    if (!program) {
+        vscode.window.showErrorMessage('StainlessC: cannot resolve the debug ELF path.');
+        return;
+    }
+    const previousMtime = fs.existsSync(program) ? fs.statSync(program).mtimeMs : 0;
+
+    await buildDebug(sourceUri);
+
+    const currentMtime = fs.existsSync(program) ? fs.statSync(program).mtimeMs : 0;
+    if (!currentMtime || currentMtime <= previousMtime) {
+        vscode.window.showErrorMessage(
+            'StainlessC: debug build did not produce a fresh ELF; simulator launch cancelled.'
+        );
+        return;
+    }
+
+    let cwd = path.dirname(sourceUri.fsPath);
+    try {
+        const manifestPath = findProjectForUri(sourceUri);
+        if (manifestPath) {
+            cwd = project.loadManifest(manifestPath).directory;
+        }
+    } catch (error) {
+        // Fall back to the source directory.
+    }
+
+    const workspaceFolder = vscode.workspace.getWorkspaceFolder(sourceUri);
+    try {
+        const started = await vscode.debug.startDebugging(workspaceFolder, {
+            type: 'sclang',
+            request: 'launch',
+            name: 'StainlessC: AVR-GDB Simulator',
+            target: 'simulator',
+            stopAtEntry: true,
+            program,
+            cwd
+        });
+        if (!started) {
+            vscode.window.showErrorMessage(
+                'StainlessC: could not start the AVR-GDB simulator.'
+            );
+        }
+    } catch (error) {
+        vscode.window.showErrorMessage(
+            `StainlessC: could not start the AVR-GDB simulator: ${error.message}`
+        );
     }
 }
 
@@ -1229,7 +1410,7 @@ async function cleanOutput(argument) {
     );
 
     let removed = 0;
-    for (const file of [outputs.elfPath, outputs.hexPath]) {
+    for (const file of [outputs.elfPath, outputs.hexPath, outputs.binPath]) {
         if (fs.existsSync(file)) {
             try {
                 fs.rmSync(file, { force: true });
@@ -1418,7 +1599,8 @@ function projectOutputsForUri(uri) {
         manifest,
         outDir,
         elfPath: path.join(outDir, `${manifest.outputName}.elf`),
-        hexPath: path.join(outDir, `${manifest.outputName}.hex`)
+        hexPath: path.join(outDir, `${manifest.outputName}.hex`),
+        binPath: path.join(outDir, `${manifest.outputName}.bin`)
     };
 }
 
@@ -1562,8 +1744,10 @@ function activate(context) {
         vscode.commands.registerCommand('sclang.buildActive', buildActive),
         vscode.commands.registerCommand('sclang.buildDebug', buildDebug),
         vscode.commands.registerCommand('sclang.buildProject', buildProject),
+        vscode.commands.registerCommand('sclang.rebuild', rebuildFirmware),
         vscode.commands.registerCommand('sclang.flash', buildAndFlash),
         vscode.commands.registerCommand('sclang.flashHex', flashHex),
+        vscode.commands.registerCommand('sclang.simulate', runSimulator),
         vscode.commands.registerCommand('sclang.selectProgrammer', selectProgrammer),
         vscode.debug.registerDebugConfigurationProvider(
             'sclang',

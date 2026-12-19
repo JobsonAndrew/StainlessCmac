@@ -35,7 +35,9 @@ AVR8-микроконтроллеры прямо из редактора.
   - точки останова, условные точки останова, шаг с заходом/выходом/обходом,
     стек, локальные переменные, вычисление выражений;
   - команда **StainlessC: Build Debug File** собирает отладочный ELF
-    (`-O0 -g -gdwarf-4`) для текущего файла или проекта.
+    (`-O0 -g -gdwarf-4`) для текущего файла или проекта;
+  - команда **StainlessC: Run in AVR-GDB Simulator** собирает отладочный ELF
+    и сразу запускает симулятор.
 - **Прошивка через AVRDUDE**:
   - **StainlessC: Build and Flash** собирает свежий HEX и прошивает контроллер;
   - **StainlessC: Flash HEX** прошивает уже собранный HEX без сборки;
@@ -45,14 +47,18 @@ AVR8-микроконтроллеры прямо из редактора.
     USBtinyISP, Bus Pirate, Atmel-ICE и произвольные идентификаторы AVRDUDE.
 - Команда **StainlessC: Build Active File**:
   - компилирует текущий `.c`/`.scl`/`.sclang` файл;
-  - собирает `.elf` и (по умолчанию) `.hex`;
+  - собирает `.elf`, `.hex` и `.bin` (`.hex` и `.bin` управляются настройками
+    `sclang.generateHex` и `sclang.generateBin`);
   - показывает ошибки и предупреждения компилятора в панели **Problems**;
   - пишет вывод сборки в канал **StainlessC**.
 - Команда **StainlessC: Build Project** для многопроектной сборки:
   - читает манифест `sclang.project.json`;
   - компилирует все исходники из манифеста и линкует их в один `.elf`;
-  - по умолчанию создаёт `.hex`;
+  - по умолчанию создаёт `.hex` и `.bin`;
   - ошибки компиляции всех файлов попадают в **Problems**.
+- Команда **StainlessC: Rebuild Firmware** удаляет ELF/HEX/BIN (и каталог
+  `obj` проекта) и заново собирает прошивку; для проекта используется
+  `sclang.project.json`, иначе текущий файл.
 - Выбор микроконтроллера из списка всех AVR8-устройств, поддерживаемых
   компилятором. По умолчанию выбран `atmega328pb`.
 - Кнопки в строке состояния: текущий МК, **Flash**, **Build** и **Project**
@@ -64,12 +70,32 @@ AVR8-микроконтроллеры прямо из редактора.
   команд.
 - Быстрый запуск прошивки: кнопка `⚡` в заголовке файла `.scl`, кнопка
   **Flash** в строке состояния, контекстное меню или палитра команд.
-- Команда **StainlessC: Clean Build Output** удаляет `.elf`/`.hex` текущего файла.
+- Команда **StainlessC: Clean Build Output** удаляет `.elf`/`.hex`/`.bin`
+  текущего файла.
 - **Форматирование исходников** через `sclang-format` из тулчейна: стандартное
   **Format Document** для `.scl`/`.sclang`, отдельная команда
   **StainlessC: Format Document** для `.scl`/`.sclang` и `.c`/`.cpp`
   (клавиши `Ctrl+Alt+F`, на macOS `Control+Option+F`), а также форматирование
   при сохранении (`editor.formatOnSave`).
+
+## Горячие клавиши
+
+На macOS `Ctrl+Alt` соответствует `Control+Option`.
+
+| Действие | Комбинация | Команда |
+|---|---|---|
+| Собрать текущий файл | `Ctrl+Alt+B` | StainlessC: Build Active File |
+| Собрать проект | `Ctrl+Alt+Shift+B` | StainlessC: Build Project |
+| Пересобрать прошивку (clean + build) | `Ctrl+Alt+R` | StainlessC: Rebuild Firmware |
+| Запустить симулятор (debug build + launch) | `Ctrl+Alt+D` | StainlessC: Run in AVR-GDB Simulator |
+| Пересобрать и прошить | `Ctrl+Alt+U` | StainlessC: Build and Flash |
+| Прошить уже собранный HEX | `Ctrl+Alt+Shift+U` | StainlessC: Flash HEX |
+| Отформатировать файл | `Ctrl+Alt+F` | StainlessC: Format Document |
+
+Команда **Rebuild Firmware** сама определяет проект по `sclang.project.json`.
+Если файл не входит в проект, она очищает и пересобирает только его.
+Стандартное **Format Document** для `.scl`/`.sclang` также доступно на
+`Shift+Option+F` (macOS) или `Shift+Alt+F` (Windows/Linux).
 
 ## Требования
 
@@ -148,10 +174,11 @@ code --install-extension ./StainlessC-0.9.2.vsix
    **StainlessC: Build Active File**.
 3. Результат появится в каталоге `build` рядом с исходником:
    - `имя.elf`;
-   - `имя.hex` (если включена настройка `sclang.generateHex`).
+   - `имя.hex` (если включена настройка `sclang.generateHex`);
+   - `имя.bin` (если включена настройка `sclang.generateBin`).
 
 Например, для `blink328pb.scl` с МК `atmega328pb` появятся
-`build/blink328pb.elf` и `build/blink328pb.hex`.
+`build/blink328pb.elf`, `build/blink328pb.hex` и `build/blink328pb.bin`.
 
 Расширение передаёт компилятору опцию `-x c`, поэтому файлы `.scl` и
 `.sclang` компилируются как C без дополнительных настроек. Компилятор StainlessC
@@ -189,7 +216,8 @@ code --install-extension ./StainlessC-0.9.2.vsix
   ],
   "outputDirectory": "build",
   "outputName": "msphoenix",
-  "generateHex": true
+  "generateHex": true,
+  "generateBin": true
 }
 ```
 
@@ -204,7 +232,8 @@ code --install-extension ./StainlessC-0.9.2.vsix
    `compilerFlags`;
 4. слинкует объектные файлы с флагами `linkerFlags` в
    `<outputDirectory>/<outputName>.elf`;
-5. при `generateHex` создаст `<outputName>.hex`.
+5. при `generateHex` создаст `<outputName>.hex`;
+6. при `generateBin` создаст `<outputName>.bin`.
 
 ### Поля манифеста
 
@@ -218,8 +247,9 @@ code --install-extension ./StainlessC-0.9.2.vsix
 | `compilerFlags` | нет | Дополнительные флаги компиляции (передаются после настроечных). |
 | `linkerFlags` | нет | Флаги компоновки (`-mrelax`, `-Wl,--gc-sections`, ...). |
 | `outputDirectory` | нет | Каталог результатов. Если не задан, берётся настройка `sclang.outputDirectory`. |
-| `outputName` | нет | Имя итогового `.elf`/`.hex` без расширения. По умолчанию — `name`. |
+| `outputName` | нет | Имя итогового `.elf`/`.hex`/`.bin` без расширения. По умолчанию — `name`. |
 | `generateHex` | нет | Создавать ли HEX. Если не задан, берётся настройка `sclang.generateHex`. |
+| `generateBin` | нет | Создавать ли BIN. Если не задан, берётся настройка `sclang.generateBin`. |
 
 Пути `sources`, `includeDirectories` и `outputDirectory` считаются от
 каталога манифеста; для `outputDirectory` также поддерживаются
@@ -252,12 +282,13 @@ clang-format 23.1.8, но корректно сохраняет оператор
 
 ## Прошивка контроллера
 
-**StainlessC: Build and Flash** собирает свежий HEX для текущего файла или проекта
-(даже если настройка `sclang.generateHex` выключена) и запускает AVRDUDE.
-Команда доступна через кнопку `⚡` в заголовке `.scl`, кнопку **Flash** в
-строке состояния, контекстное меню и палитру команд.
+**StainlessC: Build and Flash** (`Ctrl+Alt+U`) собирает свежий HEX для
+текущего файла или проекта (даже если настройка `sclang.generateHex` выключена)
+и запускает AVRDUDE. Команда доступна через кнопку `⚡` в заголовке `.scl`,
+кнопку **Flash** в строке состояния, контекстное меню и палитру команд.
 
-**StainlessC: Flash HEX** прошивает уже существующий HEX без повторной сборки.
+**StainlessC: Flash HEX** (`Ctrl+Alt+Shift+U`) прошивает уже существующий HEX без
+повторной сборки.
 Если сборка не удалась или HEX не обновился, **Build and Flash** не будет
 прошивать старый файл.
 
@@ -313,6 +344,10 @@ clang-format 23.1.8, но корректно сохраняет оператор
 
 ## Отладка
 
+Для быстрого запуска нажмите `Ctrl+Alt+D` или выполните **StainlessC: Run in
+AVR-GDB Simulator**. Команда сначала собирает отладочный ELF текущего файла
+или проекта, затем запускает сессию AVR-GDB с `target simulator`.
+
 ### Отладочная сборка
 
 Выполните **StainlessC: Build Debug File**. Команда:
@@ -324,7 +359,7 @@ clang-format 23.1.8, но корректно сохраняет оператор
 
 Для сборки используется тот же тулчейн и те же настройки, что и для обычной
 сборки; уровень оптимизации для отладочной сборки принудительно равен `-O0`,
-а HEX не создаётся.
+а HEX и BIN не создаются.
 
 ### Конфигурация запуска
 
@@ -393,6 +428,7 @@ USART, АЦП, прерывания), поэтому прошивку с акт�
 | `sclang.extraCompilerFlags` | `[]` | Дополнительные флаги, например `-DF_CPU=16000000UL`. |
 | `sclang.outputDirectory` | `build` | Каталог результатов. Относительный путь считается от каталога исходника (или каталога манифеста для проекта); поддерживаются `${workspaceFolder}` и `${fileDirname}`. |
 | `sclang.generateHex` | `true` | Создавать ли Intel HEX вместе с ELF. |
+| `sclang.generateBin` | `true` | Создавать ли сырой бинарный файл `.bin` вместе с ELF/HEX. |
 | `sclang.projectFile` | `sclang.project.json` | Имя манифеста многопроектной сборки. |
 | `sclang.programmer` | `""` | Программатор AVRDUDE (`-c`), например `usbasp` или `arduino`. Пусто — выбор при первом запуске. |
 | `sclang.programmerPort` | `""` | Последовательный порт программатора, например `/dev/cu.usbserial-0001` (macOS) или `COM3` (Windows). Для USB-программаторов оставьте пустым. |
