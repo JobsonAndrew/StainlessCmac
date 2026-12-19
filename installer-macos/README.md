@@ -181,8 +181,8 @@ bash installer-macos/build-installer.sh [options]
 5. выполняет self-test в окружении с минимальным `PATH`:
    - `avr-gcc --version` должен содержать `StainlessC`;
    - сборка `examples/led_counter.scl` и генерация HEX;
-   - сборка `examples/system_timer.sclang` (системные таймеры и все
-     StainlessC-расширения в одном файле);
+   - сборка основного примера `examples/system_timer.sclang` (системные
+     таймеры и все StainlessC-расширения в одном файле);
    - `avrdude -c dryrun` (с `-C` и без него);
    - `avr-gdb -batch -ex "target sim" -ex "quit"`;
    - обёртки `sclang-gcc`, `sclang-objcopy`, `sclang-gdb` при `PATH` без

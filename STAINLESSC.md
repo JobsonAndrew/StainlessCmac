@@ -157,10 +157,11 @@ ticks @+= 1;           // атомарный read-modify-write
 Операторы входят в StainlessC-расширения (`-fsclang`, включено по умолчанию); при
 `-fno-sclang` они не распознаются.
 
-Пример — `sclang-examples/atomic.scl`; пример с таймером и обработчиком
-прерывания — `sclang-examples/timer_ticks.scl`. Полная система программных
-таймеров на Timer0 с методами, `self`, `:=`, `@`, `@=`, `@op=` и `@critical`
-в одном файле — `sclang-examples/system_timer.sclang`.
+Основной демонстрационный пример — `sclang-examples/system_timer.sclang`:
+полная система программных таймеров на Timer0 с методами, `self`, `:=`, `@`,
+`@=`, `@op=` и `@critical` в одном файле и с подробными комментариями.
+Простые примеры — `sclang-examples/atomic.scl` и
+`sclang-examples/timer_ticks.scl`.
 Тесты — `sclang-tests/atomic/run-tests.sh`.
 
 ## Состояние реализации

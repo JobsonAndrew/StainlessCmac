@@ -33,49 +33,120 @@ StainlessC — это C23 с двумя расширениями:
 Если не использовать новые конструкции, программа компилируется как обычный
 C23.
 
-## Пример
+## Основной демонстрационный пример: система программных таймеров
+
+Главный пример проекта — один самодостаточный файл
+[sclang-examples/system_timer.sclang](sclang-examples/system_timer.sclang).
+Он совмещает все расширения StainlessC с практической задачей — небольшой
+системой программных таймеров на прерывании переполнения Timer0. Каждый шаг
+поясняется комментариями в самом файле.
+
+### Что происходит
+
+- Timer0 работает в обычном режиме с делителем `clk/1024`. При 16 МГц он
+  переполняется каждые `256 * 1024 / 16 000 000 = 16.384 мс`; одно
+  переполнение — один тик системы.
+- Обработчик `ISR(TIMER0_OVF_vect)` вызывает метод `Systemtimers_t::tick()`.
+  Тот увеличивает счётчик переполнений и для каждого включённого таймера
+  уменьшает `counter`. Когда `counter` доходит до нуля, таймер выставляет
+  флаг события: периодический таймер перезагружает `counter` из `top`, а
+  одноразовый — выключается.
+- `Timer[0]` — периодический, 25 тиков: переключает светодиод на `PB5`
+  примерно каждые 0.41 с. Он запускается замороженным.
+- `Timer[1]` — одноразовый, 150 тиков: через ~2.46 с зажигает светодиод на
+  `PB4` и размораживает `Timer[0]`, после чего `PB5` начинает мигать.
+- Приложение опрашивает события через `STimer_t::get()`. Метод атомарно
+  возвращает флаг и сбрасывает его, поэтому каждое событие обрабатывается
+  ровно один раз.
+
+Подключите светодиоды к `PB5` и `PB4` (активный высокий уровень). Времена
+указаны для `F_CPU = 16 МГц`; при другой частоте они пропорционально меняются.
+
+### Ключевой фрагмент
 
 ```c
-#include <avr/io.h>
-#include <avr/interrupt.h>
-#include <stdint.h>
-
-struct Point {
-    int x;
-    int y;
-
-    int sum(void);
-    void bump(int delta);
-};
-
-int Point::sum(void)
+uint8_t STimer_t::get(void)
 {
-    return self->x + self->y;
+    @critical {
+        if (@self->flag) {
+            self->flag := 0;
+            return 1;
+        }
+        return 0;
+    }
 }
 
-void Point::bump(int delta)
+/* ... остальные методы STimer_t ... */
+
+void Systemtimers_t::tick(void)
 {
-    self->x += delta;
+    self->ticks @+= 1;
+
+    for (uint8_t i = 0; i < SYSTEM_TIMERS_SIZE; i++) {
+        STimer_t *timer = &self->Timer[i];
+
+        if (!timer->enabled) {
+            continue;
+        }
+
+        if (timer->counter) {
+            timer->counter @-= 1;
+        }
+
+        if (timer->counter == 0) {
+            timer->flag := 1;
+            if (timer->once) {
+                timer->enabled := 0;
+            } else {
+                timer->counter := timer->top;
+            }
+        }
+    }
 }
 
-volatile uint16_t ticks;
+static Systemtimers_t timers;
 
-ISR(TIMER0_COMPA_vect)
+ISR(TIMER0_OVF_vect)
 {
-    ticks @+= 1;
+    timers.tick();
 }
 
 int main(void)
 {
-    struct Point p = { .x = 2, .y = 5 };
-    p.bump(3);
+    DDRB |= _BV(PB5) | _BV(PB4);
+    PORTB &= (uint8_t)~(_BV(PB5) | _BV(PB4));
 
-    @critical {
-        PORTB ^= _BV(PB0);
+    timers.begin();
+
+    timers.Timer[0].set(25);
+    timers.Timer[0].periodic();
+    timers.Timer[0].start();
+    timers.Timer[0].freeze();
+
+    timers.Timer[1].set(150);
+    timers.Timer[1].oneshot();
+    timers.Timer[1].start();
+
+    for (;;) {
+        if (timers.Timer[1].get()) {
+            PORTB @|= _BV(PB4);
+            timers.Timer[0].unfreeze();
+        }
+
+        if (timers.Timer[0].get()) {
+            PORTB @^= _BV(PB5);
+        }
     }
-
-    return p.sum();
 }
+```
+
+Полный код с подробными комментариями — в
+[sclang-examples/system_timer.sclang](sclang-examples/system_timer.sclang).
+Сборка:
+
+```bash
+sclang-gcc -mmcu=atmega328pb -Os sclang-examples/system_timer.sclang -o system_timer.elf
+sclang-objcopy -O ihex system_timer.elf system_timer.hex
 ```
 
 ## Установка на macOS
@@ -226,10 +297,10 @@ macOS-пакет и в macOS-сборке не используется.
   обычного C, примеры и команды сборки.
 - [installer-macos/README.md](installer-macos/README.md) — сборка, упаковка и
   установка тулчейна для macOS, требования, self-test.
-- [sclang-examples/](sclang-examples/) — примеры программ.
 - [sclang-examples/system_timer.sclang](sclang-examples/system_timer.sclang) —
-  система программных таймеров на Timer0: методы, `self`, `:=`, `@`, `@=`,
-  `@op=` и `@critical` в одном файле.
+  **основной демонстрационный пример**: система программных таймеров на Timer0,
+  все расширения StainlessC и подробные комментарии в одном файле.
+- [sclang-examples/](sclang-examples/) — остальные примеры программ.
 - [sclang-tests/](sclang-tests/) — тесты атомарных операторов и методов.
 - [vscode-sclang/README.md](vscode-sclang/README.md) — расширение VS Code:
   подсветка StainlessC, языковой сервер (LSP), создание нового проекта,

@@ -1,19 +1,55 @@
 /*
- * StainlessC example: a small software timer system on Timer0 overflow.
+ * StainlessC main demonstration example: a small software timer system on
+ * Timer0 overflow.
  *
- * Target: ATmega328P / ATmega328PB at 16 MHz (F_CPU=16000000UL).
- * Timer0 runs in normal mode with a clk/1024 prescaler, so it overflows
- * every 256 * 1024 / 16 MHz = 16.384 ms.  STimer_t counts these "ticks".
+ * Everything is in this one file: the timer objects and their methods, the
+ * Timer0 interrupt handler, the timer manager, and a small demo application.
  *
- * This single file demonstrates all StainlessC extensions:
- *   - struct methods and the implicit self receiver;
- *   - atomic store :=, atomic read @, atomic assignment @=;
+ * What this file demonstrates
+ * ---------------------------
+ *   - struct methods declared inside the struct, defined as Type::method,
+ *     and the implicit self receiver;
+ *   - the atomic store := and atomic read @;
+ *   - atomic assignment @= (read the right-hand side atomically);
  *   - atomic read-modify-write @op= (@+=, @-=, @|=, @^=);
- *   - @critical sections, including return from inside a critical section.
+ *   - @critical { ... } sections, including a return from inside one.
  *
- * Demo: Timer[0] blinks PB5 every 25 ticks (~0.41 s).  It is started
- * frozen; Timer[1] is a one-shot of 150 ticks (~2.46 s) that turns on
- * PB4 and unfreezes Timer[0].  Connect LEDs to PB5 and PB4.
+ * How the timer system works
+ * --------------------------
+ * Timer0 is configured in normal mode with a clk/1024 prescaler.  At 16 MHz
+ * it overflows every 256 * 1024 / 16 MHz = 16.384 ms.  Each overflow is one
+ * "tick" for the software timers.
+ *
+ * The hardware ISR calls Systemtimers_t::tick().  For every enabled STimer_t
+ * the tick decrements its counter; when counter reaches zero the timer sets
+ * its event flag.  A periodic timer reloads counter from top; a one-shot
+ * timer disables itself.  Application code polls events with STimer_t::get(),
+ * which atomically returns and clears the flag.
+ *
+ * The demo
+ * --------
+ *   PB5 (Arduino LED): Timer[0], periodic, 25 ticks.  It is started frozen.
+ *   PB4:               Timer[1], one-shot, 150 ticks.  When it expires it
+ *                      turns on PB4 and unfreezes Timer[0].
+ *
+ * Timeline at 16 MHz:
+ *   0.00 s   Timer[0] is armed but paused; Timer[1] starts counting.
+ *   2.46 s   Timer[1] expires: PB4 turns on, Timer[0] starts running.
+ *   2.87 s   Timer[0] first expires: PB5 toggles, then every ~0.41 s.
+ *   ...      PB5 toggles every 25 ticks; PB4 stays on.
+ *
+ * Concurrency notes
+ * -----------------
+ * The ISR and main() share every STimer_t field, so the fields are volatile.
+ * Multi-byte or multi-step accesses use atomic operators or @critical:
+ *   - get() returns and clears the event flag in one @critical block;
+ *   - touch() uses @= for the atomic read of top; @critical protects the
+ *     non-atomic write of counter;
+ *   - start(), stop(), freeze(), unfreeze() and init() use @critical too.
+ *
+ * Target: ATmega328P / ATmega328PB, F_CPU = 16000000UL.  Connect LEDs to
+ * PB5 and PB4 (active high).
+ * Build: sclang-gcc -mmcu=atmega328pb -Os <this file> -o system_timer.elf
  */
 
 #include <avr/io.h>
@@ -22,6 +58,8 @@
 
 #define SYSTEM_TIMERS_SIZE 10
 
+/* One software timer.  All fields are volatile because they are shared
+   between main() and the Timer0 ISR. */
 typedef struct STimer_s {
     volatile uint16_t counter;   /* ticks left before the next event */
     volatile uint16_t top;       /* reload value, in Timer0 overflows */
@@ -42,6 +80,8 @@ typedef struct STimer_s {
     void oneshot(void);
 } STimer_t;
 
+/* Reset the timer object.  @critical makes the reset safe even if the ISR
+   is running. */
 void STimer_t::init(void)
 {
     @critical {
@@ -54,13 +94,16 @@ void STimer_t::init(void)
     }
 }
 
+/* Set the interval in ticks (Timer0 overflows).  The current count is not
+   changed until start(), touch() or the next periodic reload. */
 void STimer_t::set(uint16_t interval)
 {
     self->top := interval;
 }
 
-/* Returns 1 once per event and clears the event flag; 0 otherwise.
- * Returning from inside @critical is supported: SREG is restored on both paths. */
+/* Consume one event: return 1 and clear the flag, or return 0 if no event is
+   pending.  Reading and clearing happen in one @critical block.  Returning
+   from inside @critical is supported: SREG is restored on both return paths. */
 uint8_t STimer_t::get(void)
 {
     @critical {
@@ -72,6 +115,9 @@ uint8_t STimer_t::get(void)
     }
 }
 
+/* Arm the timer: load counter from top, clear an old event, leave the frozen
+   state and enable counting.  touch() is called inside @critical, so the
+   complete sequence is atomic with respect to the ISR. */
 void STimer_t::start(void)
 {
     @critical {
@@ -82,6 +128,7 @@ void STimer_t::start(void)
     }
 }
 
+/* Stop the timer and discard its state: counter, flag, frozen and enabled. */
 void STimer_t::stop(void)
 {
     @critical {
@@ -92,7 +139,8 @@ void STimer_t::stop(void)
     }
 }
 
-/* Pause a running timer without losing its current counter. */
+/* Pause a running timer without losing its current counter.  Calling freeze()
+   on an already stopped timer has no effect. */
 void STimer_t::freeze(void)
 {
     @critical {
@@ -103,7 +151,8 @@ void STimer_t::freeze(void)
     }
 }
 
-/* Continue a timer paused by freeze(). */
+/* Continue a timer paused by freeze().  Does nothing if the timer was not
+   frozen (for example, it is stopped or a one-shot has already expired). */
 void STimer_t::unfreeze(void)
 {
     @critical {
@@ -114,7 +163,8 @@ void STimer_t::unfreeze(void)
     }
 }
 
-/* Restart the current interval without clearing the event flag. */
+/* Restart the current interval without changing the event flag.  @= loads top
+   atomically; @critical protects the non-atomic write into counter. */
 void STimer_t::touch(void)
 {
     @critical {
@@ -123,16 +173,20 @@ void STimer_t::touch(void)
     }
 }
 
+/* Select periodic mode: after an event, reload top and keep running. */
 void STimer_t::periodic(void)
 {
     self->once := 0;
 }
 
+/* Select one-shot mode: after an event, stop the timer. */
 void STimer_t::oneshot(void)
 {
     self->once := 1;
 }
 
+/* Timer manager: a fixed-size array of software timers and a free-running
+   count of Timer0 overflows since begin(). */
 typedef struct Systemtimers_s {
     STimer_t Timer[SYSTEM_TIMERS_SIZE];
     volatile uint16_t ticks;     /* number of Timer0 overflows since begin() */
@@ -142,6 +196,8 @@ typedef struct Systemtimers_s {
     void tick(void);
 } Systemtimers_t;
 
+/* Reset all software timers and the overflow counter.  Called by begin()
+   before Timer0 is started. */
 void Systemtimers_t::init(void)
 {
     for (uint8_t i = 0; i < SYSTEM_TIMERS_SIZE; i++) {
@@ -150,7 +206,12 @@ void Systemtimers_t::init(void)
     self->ticks := 0;
 }
 
-/* Start Timer0 overflow interrupts.  Timer0 is reserved for this system. */
+/* Initialize the manager and start Timer0.
+   Timer0 is reserved for the system timer.  It is stopped while being
+   configured and restarted with clk/1024.  The pending overflow flag is
+   cleared before the interrupt is enabled.  @critical makes the whole setup
+   atomic with respect to a previously running Timer0 interrupt.  sei() then
+   enables interrupts globally. */
 void Systemtimers_t::begin(void)
 {
     @critical {
@@ -166,7 +227,11 @@ void Systemtimers_t::begin(void)
     sei();
 }
 
-/* Call from the Timer0 overflow ISR. */
+/* Process one Timer0 overflow.  Called only from the Timer0 overflow ISR.
+   Step 1: count the tick.
+   Step 2: for each enabled timer decrement its counter; when it reaches zero,
+           set the event flag and either reload (periodic) or disable
+           (one-shot). */
 void Systemtimers_t::tick(void)
 {
     self->ticks @+= 1;
@@ -175,6 +240,7 @@ void Systemtimers_t::tick(void)
         STimer_t *timer = &self->Timer[i];
 
         if (!timer->enabled) {
+            /* Stopped, frozen, or a one-shot that already fired. */
             continue;
         }
 
@@ -183,49 +249,63 @@ void Systemtimers_t::tick(void)
         }
 
         if (timer->counter == 0) {
+            /* The interval has elapsed: raise the event flag. */
             timer->flag := 1;
             if (timer->once) {
+                /* One-shot: stay stopped until start() is called again. */
                 timer->enabled := 0;
             } else {
+                /* Periodic: start the next interval immediately. */
                 timer->counter := timer->top;
             }
         }
     }
 }
 
+/* The single manager instance used by main() and the Timer0 ISR. */
 static Systemtimers_t timers;
 
+/* Timer0 overflow interrupt: runs every 16.384 ms at 16 MHz. */
 ISR(TIMER0_OVF_vect)
 {
     timers.tick();
 }
 
+/* Demo application.
+   PB5 is the periodic LED; PB4 is switched on by the one-shot timer after
+   about 2.46 s.  Both LEDs are active high. */
 int main(void)
 {
-    DDRB |= _BV(PB5) | _BV(PB4);             /* LED outputs */
-    PORTB &= (uint8_t)~(_BV(PB5) | _BV(PB4));
+    DDRB |= _BV(PB5) | _BV(PB4);             /* PB5 and PB4 are outputs */
+    PORTB &= (uint8_t)~(_BV(PB5) | _BV(PB4)); /* LEDs off initially */
 
+    /* Reset the manager, configure Timer0 and enable its overflow interrupt. */
     timers.begin();
 
-    /* Periodic blink timer, started paused. */
+    /* Periodic LED timer: 25 ticks.  Arm it, then pause it; Timer[1] will
+       release it after its one-shot interval. */
     timers.Timer[0].set(25);                 /* 25 * 16.384 ms ~= 0.41 s */
     timers.Timer[0].periodic();
     timers.Timer[0].start();
     timers.Timer[0].freeze();
 
-    /* Startup one-shot: unfreezes the blink timer after ~2.46 s. */
+    /* Startup one-shot: turns PB4 on and unfreezes Timer[0] after ~2.46 s. */
     timers.Timer[1].set(150);                /* 150 * 16.384 ms ~= 2.46 s */
     timers.Timer[1].oneshot();
     timers.Timer[1].start();
 
+    /* Main loop.  get() returns 1 exactly once per event and clears the flag,
+       so every event is handled once.  The PORTB updates are atomic
+       read-modify-write operations, so an interrupt cannot corrupt the
+       read-modify-write sequence of the LED register. */
     for (;;) {
         if (timers.Timer[1].get()) {
-            PORTB @|= _BV(PB4);
-            timers.Timer[0].unfreeze();
+            PORTB @|= _BV(PB4);              /* one-shot LED on */
+            timers.Timer[0].unfreeze();      /* start the periodic LED */
         }
 
         if (timers.Timer[0].get()) {
-            PORTB @^= _BV(PB5);
+            PORTB @^= _BV(PB5);              /* toggle the periodic LED */
         }
     }
 }

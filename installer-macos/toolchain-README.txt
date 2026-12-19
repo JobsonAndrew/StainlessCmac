@@ -82,8 +82,8 @@ self->value). Прежнее имя this больше не поддержива�
 распознаёт их как C. Пример на StainlessC: examples/led_counter.scl.
 Пример атомарных операторов: examples/atomic.scl.
 Пример с таймером и атомарным счётчиком: examples/timer_ticks.scl.
-Пример системы программных таймеров (методы, self, :=, @, @=, @op=,
-@critical): examples/system_timer.sclang.
+Основной демонстрационный пример (методы, self, :=, @, @=, @op=, @critical)
+— система программных таймеров на Timer0: examples/system_timer.sclang.
 
 Прошивка AVRDUDE
 ----------------
