@@ -117,8 +117,10 @@ void STimer_t::unfreeze(void)
 /* Restart the current interval without clearing the event flag. */
 void STimer_t::touch(void)
 {
-    /* @= reads top atomically and then copies it into counter. */
-    self->counter @= self->top;
+    @critical {
+        /* @= reads top atomically; @critical protects the non-atomic write. */
+        self->counter @= self->top;
+    }
 }
 
 void STimer_t::periodic(void)
@@ -151,12 +153,16 @@ void Systemtimers_t::init(void)
 /* Start Timer0 overflow interrupts.  Timer0 is reserved for this system. */
 void Systemtimers_t::begin(void)
 {
-    self->init();
+    @critical {
+        self->init();
 
-    TCCR0A = 0;                              /* normal mode */
-    TCCR0B = _BV(CS02) | _BV(CS00);          /* clk/1024 */
-    TCNT0 = 0;
-    TIMSK0 = _BV(TOIE0);                     /* Timer0 overflow interrupt */
+        TCCR0B = 0;                          /* stop Timer0 while configuring */
+        TCCR0A = 0;                          /* normal mode */
+        TCNT0 = 0;
+        TIFR0 = _BV(TOV0);                   /* clear a pending overflow */
+        TIMSK0 = _BV(TOIE0);                 /* Timer0 overflow interrupt */
+        TCCR0B = _BV(CS02) | _BV(CS00);      /* clk/1024 */
+    }
     sei();
 }
 
