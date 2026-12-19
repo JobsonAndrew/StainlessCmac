@@ -2,7 +2,7 @@ StainlessC AVR8 toolchain для macOS
 ===================================
 
 Версия: 0.9.2 (компилятор StainlessC на базе GCC 16.2.0 + Binutils 2.47 +
-         AVR-LibC 2.3.2 + AVRDUDE 8.3 + AVR-GDB 17.2)
+         AVR-LibC 2.3.2 + AVRDUDE 8.3 + AVR-GDB 17.2 + clang-format 23.1.8)
 
 StainlessC — независимый форк GCC 16.2.0, не GNU GCC. Компилятор сообщает
 о себе как StainlessC; сообщения об ошибках направляются в трекер StainlessC.
@@ -19,8 +19,12 @@ libusb встроены статически, используется толь�
   - AVR-LibC 2.3.2 (заголовки и библиотеки для AVR8)
   - AVRDUDE 8.3 (avrdude, avrdude.conf и обёртка sclang-avrdude)
   - AVR-GDB 17.2 (avr-gdb, отладка AVR, включая симулятор target sim)
+  - clang-format 23.1.8 (форматтер C/C++) и команда sclang-format, которая
+    корректно форматирует расширения StainlessC (:=, @, @=, @op=, @critical,
+    методы структур)
   - обёртки sclang-gcc, sclang-objcopy, sclang-objdump, sclang-size,
-    sclang-avrdude, sclang-gdb; sclang-env.sh для добавления bin в PATH.
+    sclang-avrdude, sclang-gdb, sclang-format; sclang-env.sh для добавления
+    bin в PATH.
 
 Поддерживаются AVR8-устройства, включая ATmega328P и ATmega328PB.
 Для ATmega328PB доступны:
@@ -84,6 +88,33 @@ self->value). Прежнее имя this больше не поддержива�
 Пример с таймером и атомарным счётчиком: examples/timer_ticks.scl.
 Основной демонстрационный пример (методы, self, :=, @, @=, @op=, @critical)
 — система программных таймеров на Timer0: examples/system_timer.sclang.
+
+Форматирование исходников
+------------------------
+
+Команда sclang-format форматирует исходники StainlessC через clang-format
+23.1.8. Операторы :=, @, @=, @op= и @critical на время работы clang-format
+экранируются, поэтому форматирование не разрывает их на части. Содержимое
+комментариев и строковых литералов сохраняется.
+
+  sclang-format src/main.sclang            # результат в stdout
+  sclang-format -i src/main.sclang         # форматировать файл на месте
+  sclang-format --style=Google src/main.sclang
+  cat src/main.sclang | sclang-format      # stdin -> stdout
+  sclang-format --help
+
+Стиль по умолчанию поставляется в share/sclang-format/.clang-format и
+подобран под примеры StainlessC (отступ 4 пробела, Allman для функций,
+фигурные скобки управляющих конструкций и структур на той же строке).
+Если в каталоге исходника или выше есть .clang-format или _clang-format,
+используется он. Остальные опции clang-format передаются через sclang-format.
+Не запускайте libexec/sclang-format/clang-format напрямую для .scl/.sclang:
+без обёртки он не знает операторов StainlessC.
+
+В VS Code для файлов .scl/.sclang работает обычное Format Document
+(в том числе Format on Save). Для файлов .c с расширениями StainlessC
+используйте команду «StainlessC: Format Document». Команда доступна и для
+.scl/.sclang.
 
 Прошивка AVRDUDE
 ----------------
@@ -150,7 +181,9 @@ code-insiders). Если расширение не установилось, в�
   docs/README.md
 
 Лицензии компонентов, сведения об исходниках и предложение исходников — в
-каталоге licenses (включая licenses/THIRD-PARTY-NOTICES.md).
+каталоге licenses (включая licenses/THIRD-PARTY-NOTICES.md). clang-format
+распространяется под Apache-2.0 с LLVM Exception; тексты — в
+licenses/LLVM-LICENSE.txt и licenses/clang-format-LICENSE.md.
 
 Проект StainlessC для macOS: https://github.com/JobsonAndrew/StainlessCmac
 Исходный проект StainlessC:  https://github.com/JobsonAndrew/StainlessC

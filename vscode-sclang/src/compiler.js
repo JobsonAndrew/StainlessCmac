@@ -58,7 +58,7 @@ function buildEnvironment(toolchainPath, msys2BinPath) {
 }
 
 function runProcess(command, args, options) {
-    const { cwd, env } = options || {};
+    const { cwd, env, input } = options || {};
     return new Promise(resolve => {
         let child;
         try {
@@ -87,6 +87,11 @@ function runProcess(command, args, options) {
                 resolve(result);
             }
         };
+
+        if (input !== undefined && child.stdin) {
+            child.stdin.on('error', () => {});
+            child.stdin.end(input);
+        }
 
         child.stdout.setEncoding('utf8');
         child.stderr.setEncoding('utf8');

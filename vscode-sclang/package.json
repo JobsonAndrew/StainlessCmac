@@ -1,7 +1,7 @@
 {
   "name": "sclang",
   "displayName": "StainlessC",
-  "description": "StainlessC language support for VS Code: syntax highlighting, LSP, one-click AVR builds, project builds, AVRDUDE flashing and AVR-GDB debugging.",
+  "description": "StainlessC language support for VS Code: syntax highlighting, LSP, one-click AVR builds, project builds, AVRDUDE flashing, AVR-GDB debugging and source formatting.",
   "version": "0.9.2",
   "publisher": "sclang",
   "license": "MIT",
@@ -26,6 +26,7 @@
     "StainlessC",
     "StainlessClang",
     "AVR",
+    "clang-format",
     "ATmega328PB",
     "avr-gcc",
     "LSP",
@@ -48,6 +49,7 @@
     "onCommand:sclang.selectProgrammer",
     "onCommand:sclang.selectMcu",
     "onCommand:sclang.clean",
+    "onCommand:sclang.formatDocument",
     "onDebug",
     "onDebugResolve:sclang"
   ],
@@ -134,6 +136,11 @@
         "title": "Clean Build Output",
         "category": "StainlessC",
         "icon": "$(trash)"
+      },
+      {
+        "command": "sclang.formatDocument",
+        "title": "Format Document",
+        "category": "StainlessC"
       }
     ],
     "menus": {

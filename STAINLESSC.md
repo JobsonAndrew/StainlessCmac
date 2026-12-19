@@ -163,6 +163,8 @@ ticks @+= 1;           // атомарный read-modify-write
 Простые примеры — `sclang-examples/atomic.scl` и
 `sclang-examples/timer_ticks.scl`.
 Тесты — `sclang-tests/atomic/run-tests.sh`.
+Форматирование исходников выполняет команда `sclang-format` из macOS-тулчейна:
+она использует clang-format 23.1.8 и сохраняет операторы StainlessC.
 
 ## Состояние реализации
 

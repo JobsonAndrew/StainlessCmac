@@ -2,13 +2,14 @@
 #
 # Build the StainlessC AVR8 toolchain natively on macOS.
 #
-# The script builds, from source:
+# The script installs/builds:
 #   GMP, MPFR, MPC (host libraries, linked statically)
 #   GNU Binutils 2.47 (target avr)
 #   StainlessC (GCC 16.2.0 fork, target avr, C frontend)
 #   AVR-LibC 2.3.2
 #   AVR-GDB 17.2 (with the built-in AVR simulator)
 #   libusb 1.0.30 and AVRDUDE 8.3
+#   clang-format 23.1.8 (macOS wheel) and the sclang-format wrapper (host C++)
 #
 # Usage:
 #   bash installer-macos/build-toolchain.sh
@@ -46,6 +47,9 @@ GMP_VERSION="6.3.0"
 MPFR_VERSION="4.2.2"
 MPC_VERSION="1.3.1"
 LIBUSB_VERSION="1.0.30"
+CLANG_FORMAT_VERSION="23.1.8"
+CLANG_FORMAT_URL_ARM64="https://files.pythonhosted.org/packages/0b/89/ccf3e3ae9069052af3e4a5e464d473b94900cf4b287d60489e485d4a73b5/clang_format-23.1.8-py2.py3-none-macosx_11_0_arm64.whl"
+CLANG_FORMAT_URL_X86_64="https://files.pythonhosted.org/packages/b3/47/8878417bdf899c2c857ae7c355b3a3c872f25dbf3dd736f54b5921d80e7c/clang_format-23.1.8-py2.py3-none-macosx_10_9_x86_64.whl"
 
 # SHA-256 of the source archives used by this port.
 SHA_GMP="ac28211a7cfb609bae2e2c8d6058d66c8fe96434f740cf6fe2e47b000d1c20cb"
@@ -56,6 +60,8 @@ SHA_AVR_LIBC="92eb253d30cec94f2861a82d40d0b17ad79c0d95fce32b74ffccc26a70afb150"
 SHA_GDB="1c036c0d72e4b3d1fb5c94c88632add6f9d76f4d7c4d2ea793c12a9f19a3228c"
 SHA_LIBUSB="fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf"
 SHA_AVRDUDE="6c6fe3606f2ef331e502fb9c1d418ba09eb9705e811efbe18259025a9787ee3d"
+SHA_CLANG_FORMAT_ARM64="d2cf4a9b154dbd47f7524b534e2886a1e4b51f098257aac90a6e859155f08e83"
+SHA_CLANG_FORMAT_X86_64="ada3873a68da6f65e04727427c3bf3e4f46f5f22954716f1cf3b15ebfd58a321"
 
 SRC_DIR="$BUILD_DIR/src"
 DL_DIR="$BUILD_DIR/dl"
@@ -111,6 +117,8 @@ PREFIX=${PREFIX%/}
 command -v curl >/dev/null 2>&1 || fail "curl is required"
 command -v tar >/dev/null 2>&1 || fail "tar is required"
 command -v clang >/dev/null 2>&1 || fail "Xcode command line tools (clang) are required"
+command -v clang++ >/dev/null 2>&1 || fail "Xcode command line tools (clang++) are required"
+command -v unzip >/dev/null 2>&1 || fail "unzip is required"
 command -v "$MAKE_BIN" >/dev/null 2>&1 || fail "$MAKE_BIN is required (macOS ships GNU make)"
 [ -f "$REPO_ROOT/gcc/BASE-VER" ] || fail "GCC source tree not found at $REPO_ROOT/gcc"
 GCC_TREE_VERSION=$(tr -d '[:space:]' < "$REPO_ROOT/gcc/BASE-VER")
@@ -416,6 +424,53 @@ build_avrdude() {
 }
 
 # --------------------------------------------------------------------------
+# clang-format and the StainlessC-aware sclang-format wrapper
+# --------------------------------------------------------------------------
+build_formatter() {
+    log "clang-format $CLANG_FORMAT_VERSION and sclang-format"
+
+    local wheel url sha
+    case "$(uname -m)" in
+        arm64)
+            wheel="clang_format-${CLANG_FORMAT_VERSION}-py2.py3-none-macosx_11_0_arm64.whl"
+            url="$CLANG_FORMAT_URL_ARM64"
+            sha="$SHA_CLANG_FORMAT_ARM64"
+            ;;
+        x86_64)
+            wheel="clang_format-${CLANG_FORMAT_VERSION}-py2.py3-none-macosx_10_9_x86_64.whl"
+            url="$CLANG_FORMAT_URL_X86_64"
+            sha="$SHA_CLANG_FORMAT_X86_64"
+            ;;
+        *) fail "No prebuilt clang-format wheel for this architecture: $(uname -m)" ;;
+    esac
+
+    mkdir -p "$PREFIX/bin" "$PREFIX/libexec/sclang-format" \
+        "$PREFIX/share/sclang-format" "$PREFIX/licenses"
+    local engine="$PREFIX/libexec/sclang-format/clang-format"
+
+    if [ ! -x "$engine" ] || \
+       ! "$engine" --version 2>/dev/null | grep -Fq "version $CLANG_FORMAT_VERSION"; then
+        download "$wheel" "$url" "$sha"
+        unzip -p "$DL_DIR/$wheel" "clang_format/data/bin/clang-format" \
+            > "$engine"
+        chmod +x "$engine"
+    else
+        note "Using installed clang-format $CLANG_FORMAT_VERSION"
+    fi
+
+    cp "$SCRIPT_DIR/resources/sclang-format.yaml" \
+        "$PREFIX/share/sclang-format/.clang-format"
+
+    build_step "sclang-format-compile" \
+        clang++ -std=c++17 -O2 -Wall -Wextra \
+        -o "$PREFIX/bin/sclang-format" "$SCRIPT_DIR/tools/sclang-format.cpp"
+    chmod +x "$PREFIX/bin/sclang-format"
+
+    "$engine" --version | sed -n '1p'
+    "$PREFIX/bin/sclang-format" --version | sed -n '1p'
+}
+
+# --------------------------------------------------------------------------
 # Runtime wrappers, documentation, examples and licenses
 # --------------------------------------------------------------------------
 install_runtime_files() {
@@ -443,6 +498,9 @@ install_runtime_files() {
     cp "$REPO_ROOT/COPYING.RUNTIME" "$PREFIX/licenses/GCC-RUNTIME-EXCEPTION.txt"
     cp "$REPO_ROOT/THIRD-PARTY-NOTICES.md" "$PREFIX/licenses/"
     cp "$SCRIPT_DIR/licenses-README.txt" "$PREFIX/licenses/"
+    cp "$SCRIPT_DIR/licenses/LLVM-LICENSE.txt" "$PREFIX/licenses/LLVM-LICENSE.txt"
+    cp "$SCRIPT_DIR/licenses/clang-format-LICENSE.md" "$PREFIX/licenses/clang-format-LICENSE.md"
+    cp "$SCRIPT_DIR/licenses/clang-format-wheel-COPYING.md" "$PREFIX/licenses/clang-format-wheel-COPYING.md"
 
     # Component license texts are taken from the downloaded sources when available.
     copy_license() {
@@ -466,9 +524,9 @@ install_runtime_files() {
         cp "$PREFIX/etc/avrdude.conf" "$PREFIX/bin/avrdude.conf"
     fi
 
-    printf 'StainlessC Toolchain %s (macOS %s, host %s)\nGCC %s, Binutils %s, AVR-LibC %s, AVRDUDE %s, AVR-GDB %s\n' \
+    printf 'StainlessC Toolchain %s (macOS %s, host %s)\nGCC %s, Binutils %s, AVR-LibC %s, AVRDUDE %s, AVR-GDB %s, clang-format %s\n' \
         "$VERSION" "$(sw_vers -productVersion 2>/dev/null || echo '?')" "$(uname -m)" \
-        "$GCC_VERSION" "$BINUTILS_VERSION" "$AVR_LIBC_VERSION" "$AVRDUDE_VERSION" "$GDB_VERSION" \
+        "$GCC_VERSION" "$BINUTILS_VERSION" "$AVR_LIBC_VERSION" "$AVRDUDE_VERSION" "$GDB_VERSION" "$CLANG_FORMAT_VERSION" \
         > "$PREFIX/.stainlessc-toolchain"
     printf '%s\n' "$VERSION" > "$PREFIX/VERSION"
 
@@ -493,6 +551,14 @@ smoke_test() {
             "$PREFIX/examples/atomic.scl" -o atomic.elf
         "$PREFIX/bin/avr-gcc" -mmcu=atmega328pb -Os \
             "$PREFIX/examples/system_timer.sclang" -o system_timer.elf
+        "$PREFIX/bin/sclang-format" --version >/dev/null
+        "$PREFIX/bin/sclang-format" "$PREFIX/examples/system_timer.sclang" \
+            > system_timer_formatted.sclang
+        "$PREFIX/bin/sclang-format" system_timer_formatted.sclang \
+            > system_timer_formatted2.sclang
+        cmp system_timer_formatted.sclang system_timer_formatted2.sclang
+        "$PREFIX/bin/avr-gcc" -mmcu=atmega328pb -Os \
+            system_timer_formatted.sclang -o system_timer_formatted.elf
         if [ -x "$PREFIX/bin/avr-gdb" ]; then
             "$PREFIX/bin/avr-gdb" -batch -ex "target sim" -ex "quit" >/dev/null 2>&1
         fi
@@ -511,6 +577,7 @@ build_avrlibc
 build_gdb
 build_libusb
 build_avrdude
+build_formatter
 install_runtime_files
 smoke_test
 

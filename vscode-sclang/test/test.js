@@ -12,6 +12,7 @@ const model = require('../server/sclangModel');
 const { SourceIndex } = require('../server/workspaceIndex');
 const { parseResults } = require('../src/mi');
 const avrdude = require('../src/avrdude');
+const formatter = require('../src/formatter');
 const projectTemplate = require('../src/projectTemplate');
 const MCUS = require('../src/mcus');
 
@@ -523,6 +524,41 @@ async function testGrammar() {
     assert.ok(injection.injectionSelector.includes('source.cpp'));
 }
 
+async function testFormatter() {
+    const input = 'stdin support for the formatter';
+    const echoScript = "process.stdin.on('data', d => process.stdout.write(d));";
+    const echo = await compiler.runProcess(process.execPath, ['-e', echoScript], {
+        input
+    });
+    assert.strictEqual(echo.code, 0);
+    assert.strictEqual(echo.stdout, input);
+
+    const toolchainPath = compiler.resolveToolchainPath('');
+    const formatterPath = compiler.findTool(toolchainPath, 'sclang-format');
+    if (!fs.existsSync(formatterPath)) {
+        console.log(`Skipping sclang-format integration test: ${formatterPath} not found.`);
+        return;
+    }
+
+    const source = 'int main(void){int x = 0;x := 1;@critical {x @+= 1;}return x;}\n';
+    const result = await formatter.formatText(source, {
+        toolchainPath,
+        cwd: os.tmpdir()
+    });
+    assert.ok(result.ok, result.stderr);
+    assert.ok(result.text.includes('x := 1;'), 'atomic store must survive formatting');
+    assert.ok(result.text.includes('@critical'), '@critical must survive formatting');
+    assert.ok(result.text.includes('x @+= 1;'), 'atomic read-modify-write must survive formatting');
+    assert.ok(!result.text.includes('SCLANG_FMT_'), 'no formatter placeholders may leak');
+
+    const second = await formatter.formatText(result.text, {
+        toolchainPath,
+        cwd: os.tmpdir()
+    });
+    assert.ok(second.ok, second.stderr);
+    assert.strictEqual(second.text, result.text);
+}
+
 (async () => {
     testCompilerHelpers();
     testProjectHelpers();
@@ -530,6 +566,7 @@ async function testGrammar() {
     testDebugProtocolHelpers();
     testAvrdudeHelpers();
     testProjectTemplate();
+    await testFormatter();
     await testGrammar();
     await testAtomicHighlighting();
     await testNestedSelfHighlighting();

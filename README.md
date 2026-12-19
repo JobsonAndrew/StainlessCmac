@@ -16,6 +16,8 @@ C23. Кодовое имя проекта — **StainlessClang**. Техниче
   тулчейн собирается из исходников);
 - упаковка тулчейна в self-contained `tar.gz` с установщиком `install.sh`;
 - расширение VS Code, адаптированное для macOS (пути, порты, GDB, AVRDUDE);
+- форматтер `sclang-format` на базе clang-format 23.1.8 с поддержкой
+  расширений StainlessC и интеграцией в VS Code;
 - исходники и установщик Windows-версии, сохранённые для совместимости.
 
 StainlessC не является GNU GCC и не поддерживается проектом GCC; сведения о
@@ -186,12 +188,35 @@ source ~/sclang-toolchain/sclang-env.sh
 sclang-gcc -mmcu=atmega328pb -Os sclang-examples/led_counter.scl -o led_counter.elf
 sclang-objcopy -O ihex led_counter.elf led_counter.hex
 sclang-size led_counter.elf
+sclang-format sclang-examples/system_timer.sclang > /tmp/system_timer.sclang
 ```
 
 `avr-gcc`, `avr-objcopy`, `avrdude`, `avr-gdb` и остальные бинарники тулчейна
 также доступны напрямую. Обёртки `sclang-gcc`, `sclang-objcopy`,
 `sclang-objdump`, `sclang-size`, `sclang-avrdude`, `sclang-gdb` сами добавляют
-`bin` тулчейна в `PATH` на время вызова.
+`bin` тулчейна в `PATH` на время вызова. Команда `sclang-format` также
+находится в `bin`.
+
+### Форматирование исходников
+
+`sclang-format` корректно форматирует расширения StainlessC (`:=`, `@`, `@=`,
+`@op=`, `@critical`, методы структур), временно экранируя их для clang-format
+23.1.8 и восстанавливая после форматирования. Разрыва операторов и потери
+комментариев/строк не происходит.
+
+```bash
+sclang-format src/main.sclang            # результат в stdout
+sclang-format -i src/main.sclang         # изменить файл на месте
+sclang-format --style=Google src/main.sclang
+cat src/main.sclang | sclang-format
+```
+
+Стиль по умолчанию подбирается под примеры StainlessC: отступ 4 пробела,
+Allman для функций, скобки управляющих конструкций и структур на той же
+строке. Проектный `.clang-format` или `_clang-format` в каталоге исходника или
+выше имеет приоритет. Сырой clang-format лежит в
+`libexec/sclang-format/` и не предназначен для прямого запуска на `.scl` /
+`.sclang`.
 
 Прошивка через AVRDUDE 8.3 (USBasp, AVRISP mkII, Atmel-ICE, USBtinyISP,
 Arduino as ISP и другие):
@@ -222,10 +247,13 @@ sclang-gdb led.elf
 
 ## Расширение VS Code
 
-Команда **StainlessC: Build Active File** (и **Build Project**, **Build and
-Flash**, **Flash HEX**) работает с тулчейном из `sclang.toolchainPath`. На
-macOS значение по умолчанию — `~/sclang-toolchain`; если тулчейн установлен в
-другой каталог, укажите путь в настройке. Установка из репозитория:
+Команды **StainlessC: Build Active File**, **Build Project**, **Build and
+Flash**, **Flash HEX** и **Format Document** работают с тулчейном из
+`sclang.toolchainPath`. На macOS значение по умолчанию — `~/sclang-toolchain`;
+если тулчейн установлен в другой каталог, укажите путь в настройке. Для
+файлов `.scl`/`.sclang` форматирование доступно также через стандартное
+Format Document и Format on Save; для `.c` используйте
+**StainlessC: Format Document**. Установка из репозитория:
 
 ```bash
 code --install-extension vscode-sclang/StainlessC-0.9.2.vsix
@@ -242,7 +270,8 @@ Node.js 18+ с npm. Homebrew не обязателен. Проверенная �
 27.2, Apple clang 21, Apple M4.
 
 ```bash
-# 1. Собрать компилятор, Binutils, AVR-LibC, AVR-GDB, libusb и AVRDUDE.
+# 1. Собрать компилятор, Binutils, AVR-LibC, AVR-GDB, libusb, AVRDUDE,
+#    скачать clang-format и собрать обёртку sclang-format.
 #    Тулчейн устанавливается в ~/sclang-toolchain и проходит smoke-test.
 bash installer-macos/build-toolchain.sh
 
@@ -260,8 +289,9 @@ bash /tmp/StainlessC-Toolchain-0.9.2-macos-arm64/install.sh
 После шага 1 тулчейн уже установлен в `~/sclang-toolchain`; шаг 4 нужен для
 установки упакованной версии с расширением и скриптами установки. Скрипт
 `build-toolchain.sh` скачивает GMP 6.3.0, MPFR 4.2.2, MPC 1.3.1, Binutils 2.47,
-AVR-LibC 2.3.2, GDB 17.2, libusb 1.0.30 и AVRDUDE 8.3 с проверкой SHA-256;
-исходники GCC 16.2.0 StainlessC берутся из этого репозитория. Сборка
+AVR-LibC 2.3.2, GDB 17.2, libusb 1.0.30, AVRDUDE 8.3 и clang-format 23.1.8
+(macOS wheel) с проверкой SHA-256; исходники GCC 16.2.0 StainlessC и обёртки
+`sclang-format` берутся из этого репозитория. Сборка
 инкрементальная, готовые этапы пропускаются. Параметры: `--prefix <dir>`,
 `--build-dir <dir>`, `--jobs N`; переменные окружения `SCLANG_TOOLCHAIN`,
 `SCLANG_BUILD_DIR`, `JOBS`, `CMAKE`.
@@ -298,7 +328,7 @@ macOS-пакет и в macOS-сборке не используется.
 - [STAINLESSC-DIFFERENCES.md](STAINLESSC-DIFFERENCES.md) — краткая сводка отличий от
   обычного C, примеры и команды сборки.
 - [installer-macos/README.md](installer-macos/README.md) — сборка, упаковка и
-  установка тулчейна для macOS, требования, self-test.
+  установка тулчейна для macOS, требования, self-test и форматирование.
 - [sclang-examples/system_timer.sclang](sclang-examples/system_timer.sclang) —
   **основной демонстрационный пример**: система программных таймеров на Timer0,
   все расширения StainlessC и подробные комментарии в одном файле.
@@ -306,8 +336,8 @@ macOS-пакет и в macOS-сборке не используется.
 - [sclang-tests/](sclang-tests/) — тесты атомарных операторов и методов.
 - [vscode-sclang/README.md](vscode-sclang/README.md) — расширение VS Code:
   подсветка StainlessC, языковой сервер (LSP), создание нового проекта,
-  сборка одиночных файлов и проектов по `sclang.project.json`, прошивка через
-  AVRDUDE и отладка через AVR-GDB.
+  сборка одиночных файлов и проектов по `sclang.project.json`, форматирование,
+  прошивка через AVRDUDE и отладка через AVR-GDB.
 
 ## Состав репозитория
 

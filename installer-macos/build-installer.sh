@@ -103,6 +103,9 @@ require_exec "$TOOLCHAIN/bin/avr-objcopy" "avr-objcopy"
 require_file "$TOOLCHAIN/libexec/gcc/avr/16.2.0/cc1" "cc1"
 require_exec "$TOOLCHAIN/bin/avr-gdb" "AVR-GDB"
 require_exec "$TOOLCHAIN/bin/avrdude" "AVRDUDE"
+require_exec "$TOOLCHAIN/libexec/sclang-format/clang-format" "clang-format engine"
+require_exec "$TOOLCHAIN/bin/sclang-format" "sclang-format"
+require_file "$TOOLCHAIN/share/sclang-format/.clang-format" "sclang-format style"
 require_file "$TOOLCHAIN/avr/include/avr/io.h" "AVR-LibC header avr/io.h"
 require_file "$TOOLCHAIN/avr/lib/libc.a" "AVR-LibC libc.a"
 if [ ! -f "$TOOLCHAIN/bin/avrdude.conf" ] && [ -f "$TOOLCHAIN/etc/avrdude.conf" ]; then
@@ -151,6 +154,11 @@ cp -Rp "$REPO_ROOT/sclang-examples/." "$STAGE_ROOT/examples/"
 cp -Rp "$REPO_ROOT/sclang-tests/." "$STAGE_ROOT/tests/"
 cp "$SCRIPT_DIR/licenses-README.txt" "$STAGE_ROOT/licenses/"
 cp "$REPO_ROOT/THIRD-PARTY-NOTICES.md" "$STAGE_ROOT/licenses/"
+cp "$SCRIPT_DIR/licenses/LLVM-LICENSE.txt" "$STAGE_ROOT/licenses/LLVM-LICENSE.txt"
+cp "$SCRIPT_DIR/licenses/clang-format-LICENSE.md" "$STAGE_ROOT/licenses/clang-format-LICENSE.md"
+cp "$SCRIPT_DIR/licenses/clang-format-wheel-COPYING.md" "$STAGE_ROOT/licenses/clang-format-wheel-COPYING.md"
+mkdir -p "$STAGE_ROOT/share/sclang-format"
+cp "$SCRIPT_DIR/resources/sclang-format.yaml" "$STAGE_ROOT/share/sclang-format/.clang-format"
 if [ -f "$TOOLCHAIN/bin/avrdude.conf" ]; then
     cp "$TOOLCHAIN/bin/avrdude.conf" "$STAGE_ROOT/bin/avrdude.conf"
 fi
@@ -217,6 +225,15 @@ if [ "$SKIP_SELFTEST" -eq 0 ]; then
         "$STAGE_ROOT/bin/avr-gcc" -mmcu=atmega328pb -Os \
             "$STAGE_ROOT/examples/system_timer.sclang" -o system_timer.elf
 
+        "$STAGE_ROOT/bin/sclang-format" --version >/dev/null
+        "$STAGE_ROOT/bin/sclang-format" "$STAGE_ROOT/examples/system_timer.sclang" \
+            > system_timer_formatted.sclang
+        "$STAGE_ROOT/bin/sclang-format" system_timer_formatted.sclang \
+            > system_timer_formatted2.sclang
+        cmp system_timer_formatted.sclang system_timer_formatted2.sclang
+        "$STAGE_ROOT/bin/avr-gcc" -mmcu=atmega328pb -Os \
+            system_timer_formatted.sclang -o system_timer_formatted.elf
+
         # The extension passes -C explicitly; the AVRDUDE default search finds
         # ../etc/avrdude.conf relative to the executable. Test both.
         "$STAGE_ROOT/bin/avrdude" -p m328pb -c dryrun \
@@ -236,7 +253,7 @@ if [ "$SKIP_SELFTEST" -eq 0 ]; then
         AVR_GCC="$STAGE_ROOT/bin/avr-gcc" bash "$STAGE_ROOT/tests/methods/run-tests.sh"
         AVR_GCC="$STAGE_ROOT/bin/avr-gcc" bash "$STAGE_ROOT/tests/atomic/run-tests.sh"
     ) || fail "Self-test failed"
-    note "Compiler, wrappers, AVRDUDE dry-run, AVR-GDB target sim and language tests passed."
+    note "Compiler, wrappers, formatter, AVRDUDE dry-run, AVR-GDB target sim and language tests passed."
 else
     note "Self-test skipped (--skip-self-test)"
 fi

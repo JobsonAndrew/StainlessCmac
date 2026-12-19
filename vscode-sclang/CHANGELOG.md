@@ -2,6 +2,12 @@
 
 ## 0.9.2-macos (macOS port)
 
+- Add `sclang-format`, a StainlessC-aware formatter shipped in the macOS
+  toolchain. It wraps clang-format 23.1.8 and protects `:=`, `@`, `@=`, `@op=`,
+  `@critical` and `Struct::method` while formatting.
+- Add a VS Code formatting provider for `.scl`/`.sclang` (standard Format
+  Document, Format on Save) and the **StainlessC: Format Document** command for
+  `.scl`/`.sclang`/`.c`/`.cpp` files.
 - Add a native macOS AVR8 toolchain build: GCC 16.2.0 (StainlessC),
   Binutils 2.47, AVR-LibC 2.3.2, AVR-GDB 17.2, AVRDUDE 8.3 and libusb 1.0.30.
   The build script is `installer-macos/build-toolchain.sh`; it requires no

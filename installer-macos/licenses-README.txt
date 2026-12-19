@@ -52,6 +52,15 @@ libusb 1.0.30
   Собрана статически; используется AVRDUDE для USB-программаторов.
   Исходники: https://github.com/libusb/libusb
 
+clang-format 23.1.8 и обёртка sclang-format
+  clang-format — часть LLVM, лицензия Apache License 2.0 с LLVM Exception
+  (LLVM-LICENSE.txt). Бинарник взят из Python-пакета clang-format
+  (clang-format-LICENSE.md; упаковка: clang-format-wheel-COPYING.md).
+  Обёртка sclang-format написана для StainlessC; её исходник находится в
+  installer-macos/tools/sclang-format.cpp репозитория StainlessCmac.
+  Исходники: https://github.com/llvm/llvm-project
+             https://github.com/ssciwr/clang-format-wheel
+
 Расширение VS Code
   Лицензия: MIT (см. vscode-sclang/LICENSE и vscode-sclang/NOTICE.md).
   Исходники: https://github.com/JobsonAndrew/StainlessCmac/tree/main/vscode-sclang

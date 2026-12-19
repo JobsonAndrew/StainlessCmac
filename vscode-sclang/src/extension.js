@@ -7,6 +7,7 @@ const compiler = require('./compiler');
 const project = require('./project');
 const MCUS = require('./mcus');
 const avrdude = require('./avrdude');
+const formatter = require('./formatter');
 const projectTemplate = require('./projectTemplate');
 const { LanguageClient, TransportKind } = require('vscode-languageclient/node');
 
@@ -1250,6 +1251,114 @@ async function cleanOutput(argument) {
     }
 }
 
+function fullDocumentRange(document) {
+    return new vscode.Range(
+        new vscode.Position(0, 0),
+        document.positionAt(document.getText().length)
+    );
+}
+
+async function formatDocumentText(document) {
+    const settings = getConfiguration(document.uri);
+    const toolchainPath = compiler.resolveToolchainPath(settings.get('toolchainPath'));
+    const formatterPath = formatter.findFormatter(toolchainPath);
+    if (!formatterPath || !fs.existsSync(formatterPath)) {
+        vscode.window.showErrorMessage(
+            `StainlessC: sclang-format not found: ${formatterPath}. ` +
+            'Install or update the toolchain, or check sclang.toolchainPath.'
+        );
+        return undefined;
+    }
+
+    const env = compiler.buildEnvironment(
+        toolchainPath,
+        settings.get('msys2BinPath')
+    );
+    const cwd = document.uri && document.uri.scheme === 'file'
+        ? path.dirname(document.uri.fsPath)
+        : undefined;
+    let result;
+    try {
+        result = await formatter.formatText(document.getText(), {
+            toolchainPath,
+            env,
+            cwd
+        });
+    } catch (error) {
+        outputChannel.appendLine(`[StainlessC Format] ${formatterPath}`);
+        outputChannel.appendLine(String(error));
+        vscode.window.showErrorMessage(
+            'StainlessC: formatting failed. See Output > StainlessC for details.'
+        );
+        return undefined;
+    }
+
+    if (!result.ok) {
+        outputChannel.appendLine(`[StainlessC Format] ${formatterPath}`);
+        if (result.stderr) {
+            outputChannel.appendLine(result.stderr.trimEnd());
+        }
+        if (result.spawnError && !result.stderr) {
+            outputChannel.appendLine(String(result.spawnError));
+        }
+        vscode.window.showErrorMessage(
+            'StainlessC: formatting failed. See Output > StainlessC for details.'
+        );
+        return undefined;
+    }
+
+    return result.text;
+}
+
+async function formatDocumentEdits(document) {
+    const formatted = await formatDocumentText(document);
+    if (formatted === undefined || formatted === document.getText()) {
+        return [];
+    }
+    return [vscode.TextEdit.replace(fullDocumentRange(document), formatted)];
+}
+
+async function formatActiveDocument() {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) {
+        vscode.window.showInformationMessage('StainlessC: no active editor.');
+        return;
+    }
+
+    const document = editor.document;
+    const extension = document.uri && document.uri.scheme === 'file'
+        ? path.extname(document.uri.fsPath).toLowerCase()
+        : '';
+    if (document.languageId !== 'sclang' &&
+        document.languageId !== 'c' &&
+        document.languageId !== 'cpp' &&
+        !compiler.SOURCE_EXTENSIONS.includes(extension)) {
+        vscode.window.showInformationMessage(
+            'StainlessC: the active file is not a StainlessC source file.'
+        );
+        return;
+    }
+
+    const formatted = await formatDocumentText(document);
+    if (formatted === undefined) {
+        return;
+    }
+    if (formatted === document.getText()) {
+        vscode.window.showInformationMessage(
+            'StainlessC: document is already formatted.'
+        );
+        return;
+    }
+
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(document.uri, fullDocumentRange(document), formatted);
+    if (!await vscode.workspace.applyEdit(edit)) {
+        vscode.window.showErrorMessage(
+            'StainlessC: could not apply formatting edits.'
+        );
+    }
+}
+
 function startLanguageServer(context) {
     const serverModule = context.asAbsolutePath(path.join('out', 'server.js'));
     const serverOptions = {
@@ -1466,6 +1575,15 @@ function activate(context) {
         ),
         vscode.commands.registerCommand('sclang.selectMcu', selectMcu),
         vscode.commands.registerCommand('sclang.clean', cleanOutput),
+        vscode.commands.registerCommand('sclang.formatDocument', formatActiveDocument),
+        vscode.languages.registerDocumentFormattingEditProvider(
+            { language: 'sclang' },
+            {
+                provideDocumentFormattingEdits(document) {
+                    return formatDocumentEdits(document);
+                }
+            }
+        ),
         vscode.window.onDidChangeActiveTextEditor(updateStatusBars),
         vscode.workspace.onDidChangeConfiguration(event => {
             if (event.affectsConfiguration('sclang')) {

@@ -38,6 +38,7 @@ StainlessC. Тексты лицензий и уведомления об авт�
 | AVRDUDE 8.3 | GPLv2 | <https://github.com/avrdudes/avrdude> |
 | AVR-GDB 17.2 | GPLv3 | <https://sourceware.org/git/binutils-gdb.git>; в macOS-пакете собирается из исходников GNU GDB 17.2 с симулятором AVR |
 | libusb 1.0.30 (macOS-пакет) | LGPLv2.1+ | <https://github.com/libusb/libusb> |
+| clang-format 23.1.8 и обёртка sclang-format (macOS-пакет) | Apache-2.0 с LLVM Exception; упаковка clang-format wheel — Apache-2.0 | <https://github.com/llvm/llvm-project>; <https://github.com/ssciwr/clang-format-wheel>; исходник обёртки — этот репозиторий |
 | MSYS2 runtime (только Windows-установщик) | GPLv2+ с исключениями Cygwin/MSYS2 | <https://www.msys2.org/>; см. `licenses/MSYS2-runtime-COPYING.txt` в установленном Windows-тулчейне |
 | GMP 6.3.0, MPFR 4.2.2, MPC 1.3.1 (и ISL в Windows-сборке) | LGPL/GPL | <https://gmplib.org/>, <https://www.mpfr.org/>, <https://www.multiprecision.org/>, <https://repo.or.cz/isl.git> |
 | Расширение VS Code | MIT; часть грамматики основана на vscode-cpp-tools (MIT) | см. `vscode-sclang/NOTICE.md` |
@@ -59,9 +60,11 @@ GMP, MPFR, MPC и libusb в macOS-пакете собраны статическ
 исходники Windows-установщика.
 
 Скрипт сборки macOS-тулчейна (`installer-macos/build-toolchain.sh`) содержит
-точные версии и SHA-256 всех скачиваемых исходников (GMP, MPFR, MPC, Binutils,
-AVR-LibC, GDB, libusb, AVRDUDE). Исходники GCC StainlessC берутся из дерева
-этого репозитория.
+точные версии и SHA-256 всех скачиваемых компонентов (GMP, MPFR, MPC, Binutils,
+AVR-LibC, GDB, libusb, AVRDUDE), а также версию clang-format 23.1.8 и
+SHA-256 macOS-wheel. Исходники GCC StainlessC берутся из дерева этого
+репозитория, исходник обёртки `sclang-format` — из
+`installer-macos/tools/sclang-format.cpp`.
 
 Если вы получили бинарную сборку StainlessC без сопроводительного исходного
 кода, вы можете запросить соответствующий исходный код через

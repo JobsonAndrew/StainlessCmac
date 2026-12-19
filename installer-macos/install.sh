@@ -70,6 +70,8 @@ require_exec "$SCRIPT_DIR/bin/avr-gcc" "StainlessC compiler"
 require_exec "$SCRIPT_DIR/bin/avr-objcopy" "avr-objcopy"
 require_exec "$SCRIPT_DIR/bin/avrdude" "AVRDUDE"
 require_exec "$SCRIPT_DIR/bin/avr-gdb" "AVR-GDB"
+require_exec "$SCRIPT_DIR/bin/sclang-format" "sclang-format"
+require_file "$SCRIPT_DIR/share/sclang-format/.clang-format" "sclang-format style"
 require_file "$SCRIPT_DIR/avr/include/avr/io.h" "AVR-LibC header avr/io.h"
 
 mkdir -p "$PREFIX"
@@ -198,6 +200,7 @@ Then, for example:
 
   sclang-gcc -mmcu=atmega328pb -Os app.scl -o app.elf
   sclang-objcopy -O ihex app.elf app.hex
+  sclang-format -i app.scl
 
 In VS Code use the StainlessC extension (sclang.sclang). The default
 sclang.toolchainPath is ~/sclang-toolchain; change it if you installed

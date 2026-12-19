@@ -8,6 +8,8 @@ AVR8-тулчейна **StainlessC Toolchain** на macOS:
 - AVR-LibC 2.3.2;
 - AVRDUDE 8.3 с libusb 1.0.30;
 - AVR-GDB 17.2 со встроенным симулятором AVR;
+- clang-format 23.1.8 и команда `sclang-format` для форматирования исходников
+  StainlessC;
 - обёртки `sclang-*`, `sclang-env.sh`, расширение VS Code, примеры и лицензии.
 
 Тулчейн собирается как кросс-компилятор: хост — macOS (arm64 или x86_64),
@@ -55,6 +57,7 @@ bash StainlessC-Toolchain-0.9.2-macos-arm64/install.sh
 source ~/sclang-toolchain/sclang-env.sh
 sclang-gcc -mmcu=atmega328pb -Os app.scl -o app.elf
 sclang-objcopy -O ihex app.elf app.hex
+sclang-format -i app.scl
 ```
 
 Удаление: `bash ~/sclang-toolchain/uninstall.sh` (флаг
@@ -64,7 +67,7 @@ sclang-objcopy -O ihex app.elf app.hex
 ## Требования для сборки
 
 - macOS с Xcode Command Line Tools: `xcode-select --install` (нужны `clang`,
-  `make`, `tar`, `curl`, `strip`).
+  `clang++`, `make`, `tar`, `curl`, `unzip`, `strip`).
 - CMake 3.14+ — для сборки AVRDUDE. Если CMake не установлен, подойдёт
   бинарная поставка с <https://cmake.org/download/> или `brew install cmake`.
 - Node.js 18+ и npm — только для пересборки расширения VS Code. Для упаковки
@@ -81,7 +84,8 @@ Homebrew, MSYS2, Rosetta и системный `avr-gcc` не требуются
 
 ```bash
 # 1. Тулчейн: GMP, MPFR, MPC, Binutils, GCC (StainlessC), AVR-LibC, GDB,
-#    libusb, AVRDUDE. Устанавливается в ~/sclang-toolchain.
+#    libusb, AVRDUDE, clang-format и обёртка sclang-format.
+#    Устанавливается в ~/sclang-toolchain.
 bash installer-macos/build-toolchain.sh
 
 # 2. Пересобрать расширение (нужно только если менялся vscode-sclang/).
@@ -105,9 +109,11 @@ bash /tmp/StainlessC-Toolchain-0.9.2-macos-arm64/install.sh
 
 Сборка инкрементальная: уже установленные этапы (GMP/MPFR/MPC, Binutils, GCC,
 AVR-LibC, GDB, libusb, AVRDUDE) определяются по файлам в префиксе и
-пропускаются. Для чистой пересборки удалите каталог сборки и префикс.
+пропускаются. Обёртка `sclang-format` пересобирается из исходника при каждом
+запуске; `clang-format` скачивается один раз. Для чистой пересборки удалите
+каталог сборки и префикс.
 
-Скачиваемые исходники и их SHA-256 (проверяются при загрузке):
+Скачиваемые компоненты и их SHA-256 (проверяются при загрузке):
 
 | Компонент | Версия | Архив |
 |---|---|---|
@@ -119,6 +125,7 @@ AVR-LibC, GDB, libusb, AVRDUDE) определяются по файлам в п
 | GDB | 17.2 | `gdb-17.2.tar.xz` |
 | libusb | 1.0.30 | `libusb-1.0.30.tar.bz2` |
 | AVRDUDE | 8.3 | `avrdude-8.3.tar.gz` |
+| clang-format | 23.1.8 | `clang_format-23.1.8-py2.py3-none-macosx_11_0_arm64.whl` (arm64) / `clang_format-23.1.8-py2.py3-none-macosx_10_9_x86_64.whl` (x86_64) |
 
 Исходники GCC 16.2.0 с изменениями StainlessC не скачиваются: используется
 дерево этого репозитория (`$REPO_ROOT/gcc`). Версия в `gcc/BASE-VER` должна
@@ -172,7 +179,8 @@ bash installer-macos/build-installer.sh [options]
 При упаковке `build-installer.sh`:
 
 1. проверяет наличие `avr-gcc`, `avr-objcopy`, `cc1`, `avr-gdb`, `avrdude`,
-   AVR-LibC и `avrdude.conf`;
+   AVR-LibC, `avrdude.conf`, `sclang-format`, `clang-format` и стиля
+   `share/sclang-format/.clang-format`;
 2. копирует тулчейн в staging и обновляет обёртки, документацию, примеры и
    лицензии из репозитория;
 3. удаляет отладочную информацию из Mach-O файлов (`strip -S`) и из
@@ -183,6 +191,8 @@ bash installer-macos/build-installer.sh [options]
    - сборка `examples/led_counter.scl` и генерация HEX;
    - сборка основного примера `examples/system_timer.sclang` (системные
      таймеры и все StainlessC-расширения в одном файле);
+   - форматирование `examples/system_timer.sclang` командой `sclang-format`,
+     проверка идемпотентности и сборка отформатированного файла;
    - `avrdude -c dryrun` (с `-C` и без него);
    - `avr-gdb -batch -ex "target sim" -ex "quit"`;
    - обёртки `sclang-gcc`, `sclang-objcopy`, `sclang-gdb` при `PATH` без
@@ -191,6 +201,28 @@ bash installer-macos/build-installer.sh [options]
      `sclang-tests/atomic/run-tests.sh`;
 6. пишет tar.gz и файл SHA-256.
 
+## Форматирование
+
+Команда `sclang-format` входит в тулчейн и корректно форматирует расширения
+StainlessC (`:=`, `@`, `@=`, `@op=`, `@critical`, методы структур). Она
+использует clang-format 23.1.8, но перед вызовом экранирует операторы
+StainlessC, а затем восстанавливает их.
+
+```bash
+sclang-format src/main.sclang            # результат в stdout
+sclang-format -i src/main.sclang         # форматировать на месте
+sclang-format --style=Google src/main.sclang
+```
+
+Стиль по умолчанию лежит в `share/sclang-format/.clang-format`; проектный
+`.clang-format` / `_clang-format` в каталоге файла или выше имеет приоритет.
+Сырой `clang-format` находится в `libexec/sclang-format/` и не предназначен
+для прямого запуска на исходниках StainlessC.
+
+В VS Code для `.scl`/`.sclang` работает стандартное Format Document; для `.c`
+используйте команду «StainlessC: Format Document». Обе команды используют
+`sclang-format`.
+
 ## Ручная проверка
 
 После установки:
@@ -198,6 +230,8 @@ bash installer-macos/build-installer.sh [options]
 ```bash
 source ~/sclang-toolchain/sclang-env.sh
 avr-gcc --version | head -1                 # StainlessC ... GCC 16.2.0
+cp sclang-examples/system_timer.sclang /tmp/system_timer.sclang
+sclang-format -i /tmp/system_timer.sclang
 sclang-gcc -mmcu=atmega328pb -Os sclang-examples/atomic.scl -o /tmp/atomic.elf
 sclang-objcopy -O ihex /tmp/atomic.elf /tmp/atomic.hex
 AVR_GCC=avr-gcc bash sclang-tests/atomic/run-tests.sh
