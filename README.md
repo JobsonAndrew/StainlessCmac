@@ -227,6 +227,9 @@ macOS-пакет и в macOS-сборке не используется.
 - [installer-macos/README.md](installer-macos/README.md) — сборка, упаковка и
   установка тулчейна для macOS, требования, self-test.
 - [sclang-examples/](sclang-examples/) — примеры программ.
+- [sclang-examples/system_timer.sclang](sclang-examples/system_timer.sclang) —
+  система программных таймеров на Timer0: методы, `self`, `:=`, `@`, `@=`,
+  `@op=` и `@critical` в одном файле.
 - [sclang-tests/](sclang-tests/) — тесты атомарных операторов и методов.
 - [vscode-sclang/README.md](vscode-sclang/README.md) — расширение VS Code:
   подсветка StainlessC, языковой сервер (LSP), создание нового проекта,

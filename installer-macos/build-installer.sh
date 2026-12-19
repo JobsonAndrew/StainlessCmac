@@ -214,6 +214,8 @@ if [ "$SKIP_SELFTEST" -eq 0 ]; then
         "$STAGE_ROOT/bin/avr-gcc" -mmcu=atmega328pb -Os \
             "$STAGE_ROOT/examples/led_counter.scl" -o led_counter.elf
         "$STAGE_ROOT/bin/avr-objcopy" -O ihex led_counter.elf led_counter.hex
+        "$STAGE_ROOT/bin/avr-gcc" -mmcu=atmega328pb -Os \
+            "$STAGE_ROOT/examples/system_timer.sclang" -o system_timer.elf
 
         # The extension passes -C explicitly; the AVRDUDE default search finds
         # ../etc/avrdude.conf relative to the executable. Test both.

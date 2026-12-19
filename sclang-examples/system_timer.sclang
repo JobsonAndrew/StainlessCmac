@@ -1,0 +1,225 @@
+/*
+ * StainlessC example: a small software timer system on Timer0 overflow.
+ *
+ * Target: ATmega328P / ATmega328PB at 16 MHz (F_CPU=16000000UL).
+ * Timer0 runs in normal mode with a clk/1024 prescaler, so it overflows
+ * every 256 * 1024 / 16 MHz = 16.384 ms.  STimer_t counts these "ticks".
+ *
+ * This single file demonstrates all StainlessC extensions:
+ *   - struct methods and the implicit self receiver;
+ *   - atomic store :=, atomic read @, atomic assignment @=;
+ *   - atomic read-modify-write @op= (@+=, @-=, @|=, @^=);
+ *   - @critical sections, including return from inside a critical section.
+ *
+ * Demo: Timer[0] blinks PB5 every 25 ticks (~0.41 s).  It is started
+ * frozen; Timer[1] is a one-shot of 150 ticks (~2.46 s) that turns on
+ * PB4 and unfreezes Timer[0].  Connect LEDs to PB5 and PB4.
+ */
+
+#include <avr/io.h>
+#include <avr/interrupt.h>
+#include <stdint.h>
+
+#define SYSTEM_TIMERS_SIZE 10
+
+typedef struct STimer_s {
+    volatile uint16_t counter;   /* ticks left before the next event */
+    volatile uint16_t top;       /* reload value, in Timer0 overflows */
+    volatile uint8_t enabled;    /* timer is currently counting */
+    volatile uint8_t once;       /* 1: stop after the first event */
+    volatile uint8_t frozen;     /* 1: paused by freeze() */
+    volatile uint8_t flag;       /* 1: event occurred, consumed by get() */
+
+    void init(void);
+    void set(uint16_t interval);
+    uint8_t get(void);
+    void start(void);
+    void stop(void);
+    void freeze(void);
+    void unfreeze(void);
+    void touch(void);
+    void periodic(void);
+    void oneshot(void);
+} STimer_t;
+
+void STimer_t::init(void)
+{
+    @critical {
+        self->counter := 0;
+        self->top := 0;
+        self->enabled := 0;
+        self->once := 0;
+        self->frozen := 0;
+        self->flag := 0;
+    }
+}
+
+void STimer_t::set(uint16_t interval)
+{
+    self->top := interval;
+}
+
+/* Returns 1 once per event and clears the event flag; 0 otherwise.
+ * Returning from inside @critical is supported: SREG is restored on both paths. */
+uint8_t STimer_t::get(void)
+{
+    @critical {
+        if (@self->flag) {
+            self->flag := 0;
+            return 1;
+        }
+        return 0;
+    }
+}
+
+void STimer_t::start(void)
+{
+    @critical {
+        self->touch();
+        self->flag := 0;
+        self->frozen := 0;
+        self->enabled := 1;
+    }
+}
+
+void STimer_t::stop(void)
+{
+    @critical {
+        self->counter := 0;
+        self->enabled := 0;
+        self->frozen := 0;
+        self->flag := 0;
+    }
+}
+
+/* Pause a running timer without losing its current counter. */
+void STimer_t::freeze(void)
+{
+    @critical {
+        if (self->enabled) {
+            self->frozen := 1;
+            self->enabled := 0;
+        }
+    }
+}
+
+/* Continue a timer paused by freeze(). */
+void STimer_t::unfreeze(void)
+{
+    @critical {
+        if (self->frozen) {
+            self->frozen := 0;
+            self->enabled := 1;
+        }
+    }
+}
+
+/* Restart the current interval without clearing the event flag. */
+void STimer_t::touch(void)
+{
+    /* @= reads top atomically and then copies it into counter. */
+    self->counter @= self->top;
+}
+
+void STimer_t::periodic(void)
+{
+    self->once := 0;
+}
+
+void STimer_t::oneshot(void)
+{
+    self->once := 1;
+}
+
+typedef struct Systemtimers_s {
+    STimer_t Timer[SYSTEM_TIMERS_SIZE];
+    volatile uint16_t ticks;     /* number of Timer0 overflows since begin() */
+
+    void init(void);
+    void begin(void);
+    void tick(void);
+} Systemtimers_t;
+
+void Systemtimers_t::init(void)
+{
+    for (uint8_t i = 0; i < SYSTEM_TIMERS_SIZE; i++) {
+        self->Timer[i].init();
+    }
+    self->ticks := 0;
+}
+
+/* Start Timer0 overflow interrupts.  Timer0 is reserved for this system. */
+void Systemtimers_t::begin(void)
+{
+    self->init();
+
+    TCCR0A = 0;                              /* normal mode */
+    TCCR0B = _BV(CS02) | _BV(CS00);          /* clk/1024 */
+    TCNT0 = 0;
+    TIMSK0 = _BV(TOIE0);                     /* Timer0 overflow interrupt */
+    sei();
+}
+
+/* Call from the Timer0 overflow ISR. */
+void Systemtimers_t::tick(void)
+{
+    self->ticks @+= 1;
+
+    for (uint8_t i = 0; i < SYSTEM_TIMERS_SIZE; i++) {
+        STimer_t *timer = &self->Timer[i];
+
+        if (!timer->enabled) {
+            continue;
+        }
+
+        if (timer->counter) {
+            timer->counter @-= 1;
+        }
+
+        if (timer->counter == 0) {
+            timer->flag := 1;
+            if (timer->once) {
+                timer->enabled := 0;
+            } else {
+                timer->counter := timer->top;
+            }
+        }
+    }
+}
+
+static Systemtimers_t timers;
+
+ISR(TIMER0_OVF_vect)
+{
+    timers.tick();
+}
+
+int main(void)
+{
+    DDRB |= _BV(PB5) | _BV(PB4);             /* LED outputs */
+    PORTB &= (uint8_t)~(_BV(PB5) | _BV(PB4));
+
+    timers.begin();
+
+    /* Periodic blink timer, started paused. */
+    timers.Timer[0].set(25);                 /* 25 * 16.384 ms ~= 0.41 s */
+    timers.Timer[0].periodic();
+    timers.Timer[0].start();
+    timers.Timer[0].freeze();
+
+    /* Startup one-shot: unfreezes the blink timer after ~2.46 s. */
+    timers.Timer[1].set(150);                /* 150 * 16.384 ms ~= 2.46 s */
+    timers.Timer[1].oneshot();
+    timers.Timer[1].start();
+
+    for (;;) {
+        if (timers.Timer[1].get()) {
+            PORTB @|= _BV(PB4);
+            timers.Timer[0].unfreeze();
+        }
+
+        if (timers.Timer[0].get()) {
+            PORTB @^= _BV(PB5);
+        }
+    }
+}

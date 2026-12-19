@@ -158,7 +158,9 @@ ticks @+= 1;           // атомарный read-modify-write
 `-fno-sclang` они не распознаются.
 
 Пример — `sclang-examples/atomic.scl`; пример с таймером и обработчиком
-прерывания — `sclang-examples/timer_ticks.scl`.
+прерывания — `sclang-examples/timer_ticks.scl`. Полная система программных
+таймеров на Timer0 с методами, `self`, `:=`, `@`, `@=`, `@op=` и `@critical`
+в одном файле — `sclang-examples/system_timer.sclang`.
 Тесты — `sclang-tests/atomic/run-tests.sh`.
 
 ## Состояние реализации

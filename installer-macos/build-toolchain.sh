@@ -491,6 +491,8 @@ smoke_test() {
         "$PREFIX/bin/avr-objcopy" -O ihex led_counter.elf led_counter.hex
         "$PREFIX/bin/avr-gcc" -mmcu=atmega328pb -Os \
             "$PREFIX/examples/atomic.scl" -o atomic.elf
+        "$PREFIX/bin/avr-gcc" -mmcu=atmega328pb -Os \
+            "$PREFIX/examples/system_timer.sclang" -o system_timer.elf
         if [ -x "$PREFIX/bin/avr-gdb" ]; then
             "$PREFIX/bin/avr-gdb" -batch -ex "target sim" -ex "quit" >/dev/null 2>&1
         fi
