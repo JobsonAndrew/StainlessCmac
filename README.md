@@ -142,6 +142,8 @@ int main(void)
 
 Полный код с подробными комментариями — в
 [sclang-examples/system_timer.sclang](sclang-examples/system_timer.sclang).
+Версия с комментариями на русском языке —
+[sclang-examples/system_timer_ru.sclang](sclang-examples/system_timer_ru.sclang).
 Сборка:
 
 ```bash
