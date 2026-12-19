@@ -67,8 +67,9 @@ AVR8-микроконтроллеры прямо из редактора.
 - Команда **StainlessC: Clean Build Output** удаляет `.elf`/`.hex` текущего файла.
 - **Форматирование исходников** через `sclang-format` из тулчейна: стандартное
   **Format Document** для `.scl`/`.sclang`, отдельная команда
-  **StainlessC: Format Document** для `.scl`/`.sclang` и `.c`/`.cpp`, а также
-  форматирование при сохранении (`editor.formatOnSave`).
+  **StainlessC: Format Document** для `.scl`/`.sclang` и `.c`/`.cpp`
+  (клавиши `Ctrl+Alt+F`, на macOS `Control+Option+F`), а также форматирование
+  при сохранении (`editor.formatOnSave`).
 
 ## Требования
 
@@ -231,11 +232,13 @@ clang-format 23.1.8, но корректно сохраняет оператор
 `@=`, `@op=`, `@critical` и методы структур.
 
 - Для файлов `.scl`/`.sclang` зарегистрирован провайдер форматирования:
-  работает стандартное **Format Document** (`Shift+Alt+F`), **Format on Save**
-  (настройка VS Code `editor.formatOnSave`) и пункт контекстного меню.
+  работает стандартное **Format Document** (`Shift+Option+F` на macOS,
+  `Shift+Alt+F` на Windows/Linux), **Format on Save** (настройка VS Code
+  `editor.formatOnSave`) и пункт контекстного меню.
 - Команда **StainlessC: Format Document** в палитре команд форматирует
   текущий `.scl`/`.sclang`/`.c`/`.cpp` файл через `sclang-format` даже в том
-  случае, когда стандартный форматтер для C/C++ не настроен.
+  случае, когда стандартный форматтер для C/C++ не настроен. Она назначена на
+  `Ctrl+Alt+F` (`Control+Option+F` на macOS).
 - Стиль берётся из проектного `.clang-format` / `_clang-format` (поиск идёт
   от каталога файла вверх) или из стиля по умолчанию в тулчейне
   `share/sclang-format/.clang-format`.

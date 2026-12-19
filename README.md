@@ -253,7 +253,8 @@ Flash**, **Flash HEX** и **Format Document** работают с тулчейн
 если тулчейн установлен в другой каталог, укажите путь в настройке. Для
 файлов `.scl`/`.sclang` форматирование доступно также через стандартное
 Format Document и Format on Save; для `.c` используйте
-**StainlessC: Format Document**. Установка из репозитория:
+**StainlessC: Format Document** — она назначена на `Ctrl+Alt+F`
+(`Control+Option+F` на macOS). Установка из репозитория:
 
 ```bash
 code --install-extension vscode-sclang/StainlessC-0.9.2.vsix

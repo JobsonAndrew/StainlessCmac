@@ -196,6 +196,11 @@
         "command": "sclang.buildProject",
         "key": "ctrl+alt+shift+b",
         "when": "editorLangId == sclang || editorLangId == c || editorLangId == cpp"
+      },
+      {
+        "command": "sclang.formatDocument",
+        "key": "ctrl+alt+f",
+        "when": "editorTextFocus && (editorLangId == sclang || editorLangId == c || editorLangId == cpp)"
       }
     ],
     "debuggers": [
