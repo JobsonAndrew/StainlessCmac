@@ -1183,6 +1183,17 @@ async function runSimulator(argument) {
         return;
     }
 
+    if (!vscode.workspace.isTrusted) {
+        const action = await vscode.window.showErrorMessage(
+            'StainlessC: the workspace is not trusted. Trust the workspace to run the AVR-GDB simulator.',
+            'Manage Workspace Trust'
+        );
+        if (action === 'Manage Workspace Trust') {
+            await vscode.commands.executeCommand('workbench.trust.manage');
+        }
+        return;
+    }
+
     const program = debugProgramForUri(sourceUri);
     if (!program) {
         vscode.window.showErrorMessage('StainlessC: cannot resolve the debug ELF path.');
@@ -1211,6 +1222,9 @@ async function runSimulator(argument) {
     }
 
     const workspaceFolder = vscode.workspace.getWorkspaceFolder(sourceUri);
+    outputChannel.appendLine(`[StainlessC] simulator: ${program}`);
+    outputChannel.appendLine(`[StainlessC] simulator cwd: ${cwd}`);
+    outputChannel.appendLine(`[StainlessC] workspace trusted: ${vscode.workspace.isTrusted}`);
     try {
         const started = await vscode.debug.startDebugging(workspaceFolder, {
             type: 'sclang',
@@ -1222,11 +1236,19 @@ async function runSimulator(argument) {
             cwd
         });
         if (!started) {
+            outputChannel.appendLine(
+                '[StainlessC] debug.startDebugging returned false. See Output > StainlessC and the Debug Console.'
+            );
+            outputChannel.show(true);
             vscode.window.showErrorMessage(
-                'StainlessC: could not start the AVR-GDB simulator.'
+                'StainlessC: could not start the AVR-GDB simulator. See Output > StainlessC for details.'
             );
         }
     } catch (error) {
+        outputChannel.appendLine(
+            `[StainlessC] simulator start failed: ${error && error.stack ? error.stack : error}`
+        );
+        outputChannel.show(true);
         vscode.window.showErrorMessage(
             `StainlessC: could not start the AVR-GDB simulator: ${error.message}`
         );

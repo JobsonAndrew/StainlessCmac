@@ -14,6 +14,8 @@
   **Reveal BIN** action.
 - Add the **StainlessC: Rebuild Firmware** command (clean + build) and the
   **StainlessC: Run in AVR-GDB Simulator** command (debug build + launch).
+  The simulator command now explains when the workspace is not trusted and
+  offers to open Workspace Trust management.
 - Add keybindings: `Ctrl+Alt+R` (rebuild), `Ctrl+Alt+D` (simulator),
   `Ctrl+Alt+U` (build and flash) and `Ctrl+Alt+Shift+U` (flash existing HEX).
 - Add a native macOS AVR8 toolchain build: GCC 16.2.0 (StainlessC),

@@ -266,6 +266,11 @@ Save; для `.c` используйте **StainlessC: Format Document**.
 - `Ctrl+Alt+D` — Run in AVR-GDB Simulator (отладочная сборка + запуск);
 - `Ctrl+Alt+F` — Format Document.
 
+Для запуска симулятора и отладки рабочая папка должна быть доверенной
+(**Workspace Trust**). В Restricted Mode VS Code блокирует debug-сессии, хотя
+сборка и прошивка могут работать. Если команда симулятора сообщает о
+недоверенном workspace, используйте **Manage Workspace Trust** и доверьте папку.
+
 Установка из репозитория:
 
 ```bash
