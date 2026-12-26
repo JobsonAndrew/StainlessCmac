@@ -37,7 +37,7 @@ JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 MAKE_BIN="${MAKE:-make}"
 CMAKE_BIN="${CMAKE:-cmake}"
 
-VERSION="0.9.5"
+VERSION="0.9.6"
 GCC_VERSION="16.2.0"
 BINUTILS_VERSION="2.47"
 AVR_LIBC_VERSION="2.3.2"

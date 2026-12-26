@@ -701,7 +701,7 @@ connection.onInitialize(params => {
         },
         serverInfo: {
             name: 'stainlessc-language-server',
-            version: '0.9.5'
+            version: '0.9.6'
         }
     };
 });

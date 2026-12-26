@@ -52,13 +52,13 @@ GMP, MPFR, MPC и libusb в macOS-пакете собраны статическ
 ## Соответствующий исходный код
 
 Исходный код этой версии StainlessC (macOS-порт) доступен в репозитории
-<https://github.com/JobsonAndrew/StainlessCmac>, тег `v0.9.5-macos`. В нём
+<https://github.com/JobsonAndrew/StainlessCmac>, тег `v0.9.6-macos`. В нём
 находится полное дерево исходников GCC 16.2.0 с изменениями StainlessC, а
 также исходники расширения, скриптов сборки и установки macOS, обёрток,
 примеров и тестов.
 
-Исходный Windows-проект StainlessC 0.9.5 доступен в репозитории
-<https://github.com/JobsonAndrew/StainlessC>, тег `v0.9.5`; там же находятся
+Исходный Windows-проект StainlessC 0.9.6 доступен в репозитории
+<https://github.com/JobsonAndrew/StainlessC>, тег `v0.9.6`; там же находятся
 исходники Windows-установщика, Windows-обёртки `sclang-format` и её сборочных
 файлов.
 
@@ -79,10 +79,10 @@ SHA-256 macOS-wheel. Исходники GCC StainlessC берутся из де�
 получения этой бинарной сборки.
 
 Высокоуровневое описание изменений StainlessC находится в
-<https://github.com/JobsonAndrew/StainlessCmac/blob/v0.9.5-macos/STAINLESSC.md> и
-<https://github.com/JobsonAndrew/StainlessCmac/blob/v0.9.5-macos/STAINLESSC-DIFFERENCES.md>
+<https://github.com/JobsonAndrew/StainlessCmac/blob/v0.9.6-macos/STAINLESSC.md> и
+<https://github.com/JobsonAndrew/StainlessCmac/blob/v0.9.6-macos/STAINLESSC-DIFFERENCES.md>
 (исходная версия — в репозитории
-<https://github.com/JobsonAndrew/StainlessC/blob/v0.9.5/STAINLESSC.md>).
+<https://github.com/JobsonAndrew/StainlessC/blob/v0.9.6/STAINLESSC.md>).
 Тексты лицензий компонентов и дополнительные сведения приведены в `licenses/`
 установленного тулчейна, в `installer-macos/licenses-README.txt` и в
 `installer/licenses-README.txt` репозитория.
