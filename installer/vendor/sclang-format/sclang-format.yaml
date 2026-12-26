@@ -1,0 +1,29 @@
+# Default clang-format style for StainlessC sources.
+# The sclang-format wrapper uses this file when the project has no
+# .clang-format / _clang-format of its own.
+
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 100
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterFunction: true
+  AfterControlStatement: Never
+  AfterStruct: false
+  AfterEnum: false
+  AfterUnion: false
+  AfterClass: false
+  AfterNamespace: false
+  AfterExternBlock: false
+  BeforeCatch: false
+  BeforeElse: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+SortIncludes: false
+ReflowComments: false
+PointerAlignment: Right
+Cpp11BracedListStyle: false
+AlignTrailingComments: true

@@ -2,6 +2,8 @@
 
 const DEFAULT_MCU = 'atmega328pb';
 const DEFAULT_FCPU = '16000000UL';
+const DEFAULT_SOURCE_EXTENSION = '.sclang';
+const MAIN_FILE_NAME = `main${DEFAULT_SOURCE_EXTENSION}`;
 
 function sanitizeOutputName(name) {
     const cleaned = String(name || '').trim()
@@ -19,7 +21,7 @@ function createManifest(options) {
     return JSON.stringify({
         name: String(name || 'project'),
         mcu,
-        sources: ['src/*.scl'],
+        sources: [`src/*${DEFAULT_SOURCE_EXTENSION}`],
         includeDirectories: ['src'],
         compilerFlags: [
             '-std=gnu23',
@@ -78,6 +80,17 @@ int main(void)
 `;
 }
 
+function createEmptyMainSource() {
+    return `#include <avr/io.h>
+#include <stdint.h>
+
+int main(void)
+{
+    return 0;
+}
+`;
+}
+
 function createReadme(options) {
     const {
         name,
@@ -123,9 +136,12 @@ function createGitignore() {
 module.exports = {
     DEFAULT_MCU,
     DEFAULT_FCPU,
+    DEFAULT_SOURCE_EXTENSION,
+    MAIN_FILE_NAME,
     sanitizeOutputName,
     createManifest,
     createMainSource,
+    createEmptyMainSource,
     createReadme,
     createGitignore
 };

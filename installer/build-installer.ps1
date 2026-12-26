@@ -6,8 +6,8 @@
     1. Копирует тулчейн во временный stage-каталог.
     2. Убирает отладочную информацию из .exe (strip --strip-unneeded) и AVR-архивов.
     3. Добавляет runtime DLL MSYS2, обёртки sclang-*.cmd, README, лицензии,
-       THIRD-PARTY-NOTICES.md, docs, AVRDUDE 8.3, AVR-GDB 17.2 и VSIX
-       расширения VS Code (по умолчанию последний StainlessC-*.vsix).
+       THIRD-PARTY-NOTICES.md, docs, AVRDUDE 8.3, AVR-GDB 17.2, sclang-format
+       и VSIX расширения VS Code (по умолчанию последний StainlessC-*.vsix).
     4. Проверяет, что stage-тулчейн собирает примеры без C:\msys64 в PATH.
     5. Компилирует Inno Setup установщик.
 
@@ -189,7 +189,7 @@ finally {
 }
 Write-Host ("  Удалена отладочная информация из {0} AVR-архивов." -f $archiveIndex)
 
-Write-Host '[3/6] Runtime DLL, обёртки, документация, лицензии, AVRDUDE, AVR-GDB и VSIX расширения'
+Write-Host '[3/6] Runtime DLL, обёртки, документация, лицензии, AVRDUDE, AVR-GDB, sclang-format и VSIX расширения'
 $stageBin = Join-Path $StageDir 'bin'
 foreach ($dll in $RuntimeDlls) {
     Copy-Item -LiteralPath (Join-Path $Msys2Bin $dll) -Destination (Join-Path $stageBin $dll) -Force
@@ -271,8 +271,15 @@ $notices = Join-Path $RepoRoot 'THIRD-PARTY-NOTICES.md'
 if (Test-Path -LiteralPath $notices) {
     Copy-Item -LiteralPath $notices -Destination (Join-Path $licensesDir 'THIRD-PARTY-NOTICES.md') -Force
 }
+
+$formatterInstall = Join-Path $PSScriptRoot 'tools\install-sclang-format.ps1'
+& $formatterInstall -Toolchain $StageDir
+Assert-Path (Join-Path $stageBin 'sclang-format.exe') 'bin\sclang-format.exe'
+Assert-Path (Join-Path $StageDir 'libexec\sclang-format\clang-format.exe') 'libexec\sclang-format\clang-format.exe'
+Assert-Path (Join-Path $StageDir 'share\sclang-format\.clang-format') 'share\sclang-format\.clang-format'
 Assert-Path (Join-Path $licensesDir 'GPL-3.0.txt') 'GPL-3.0.txt для LicenseFile'
 Assert-Path (Join-Path $licensesDir 'THIRD-PARTY-NOTICES.md') 'THIRD-PARTY-NOTICES.md'
+Assert-Path (Join-Path $licensesDir 'LLVM-LICENSE.txt') 'LLVM-LICENSE.txt'
 
 Write-Host '[4/6] Проверка stage-тулчейна без C:\msys64 в PATH'
 if (-not $SkipSelfTest) {
@@ -312,6 +319,26 @@ if (-not $SkipSelfTest) {
         $ErrorActionPreference = $savedErrorAction
         if ($gdbExitCode -ne 0) { throw 'Self-test: avr-gdb.exe (target sim) не прошёл.' }
 
+        # sclang-format должен работать без MSYS2 в PATH: обёртка находит
+        # статический clang-format и стиль внутри stage.
+        $formatter = Join-Path $stageBin 'sclang-format.exe'
+        $formatterVersion = (& $formatter '--version' 2>&1 | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0 -or $formatterVersion -notmatch 'clang-format version 23\.1\.8') {
+            throw ("Self-test: sclang-format не прошёл проверку версии (получено: '{0}')." -f $formatterVersion)
+        }
+        $formattedSource = Join-Path $testDir 'atomic.scl'
+        Copy-Item -LiteralPath (Join-Path $StageDir 'examples\atomic.scl') -Destination $formattedSource -Force
+        & $formatter '-i' $formattedSource
+        if ($LASTEXITCODE -ne 0) { throw 'Self-test: sclang-format не отформатировал atomic.scl.' }
+        $formattedHash1 = (Get-FileHash -LiteralPath $formattedSource -Algorithm SHA256).Hash
+        & $formatter '-i' $formattedSource
+        if ($LASTEXITCODE -ne 0) { throw 'Self-test: повторный вызов sclang-format завершился ошибкой.' }
+        $formattedHash2 = (Get-FileHash -LiteralPath $formattedSource -Algorithm SHA256).Hash
+        if ($formattedHash1 -ne $formattedHash2) { throw 'Self-test: sclang-format не идемпотентен.' }
+        & (Join-Path $stageBin 'avr-gcc.exe') '-mmcu=atmega328pb' '-Os' $formattedSource '-o' (Join-Path $testDir 'atomic_formatted.elf')
+        if ($LASTEXITCODE -ne 0) { throw 'Self-test: отформатированный atomic.scl не собрался.' }
+        Assert-Path (Join-Path $testDir 'atomic_formatted.elf') 'atomic_formatted.elf'
+
         # Вызов через обёртку при PATH без stage\bin: обёртка сама добавляет свой bin.
         $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
         $wrapper = Join-Path $stageBin 'sclang-gcc.cmd'
@@ -320,7 +347,7 @@ if (-not $SkipSelfTest) {
 
         Assert-Path (Join-Path $testDir 'led_counter.hex') 'led_counter.hex'
         Assert-Path (Join-Path $testDir 'atomic.elf') 'atomic.elf'
-        Write-Host '  Self-test пройден: avr-gcc.exe, wrapper sclang-gcc.cmd, avrdude dryrun и avr-gdb target sim работают без MSYS2 в PATH.'
+        Write-Host '  Self-test пройден: avr-gcc.exe, wrapper sclang-gcc.cmd, sclang-format, avrdude dryrun и avr-gdb target sim работают без MSYS2 в PATH.'
     }
     finally {
         $env:PATH = $savedPath

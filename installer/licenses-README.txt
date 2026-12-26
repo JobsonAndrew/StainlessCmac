@@ -36,9 +36,22 @@ AVR-GDB 17.2
   Исходники: https://sourceware.org/git/binutils-gdb.git (GDB 17.2),
              https://github.com/ZakKemble/avr-gcc-build
 
-MSYS2 runtime (msys-2.0.dll) и библиотеки GMP, MPFR, MPC, ISL
+clang-format 23.1.8 (статическая сборка для Windows) и обёртка sclang-format
+  clang-format — часть LLVM, лицензия Apache License 2.0 с LLVM Exception
+  (LLVM-LICENSE.txt). Бинарник взят из релиза
+  https://github.com/cpp-linter/clang-tools-static-binaries (llvm-23.1.8,
+  clang-format-23_windows-amd64.exe); статическая сборка не требует
+  Microsoft VC++ Redistributable.
+  Обёртка sclang-format написана для StainlessC; её исходник находится в
+  installer/tools/sclang-format.cpp репозитория StainlessC.
+  Исходники: https://github.com/llvm/llvm-project
+             https://github.com/cpp-linter/clang-tools-static-binaries
+
+MSYS2 runtime (msys-2.0.dll, msys-stdc++-6.dll и др.) и библиотеки GMP, MPFR, MPC, ISL
   msys-2.0.dll распространяется по лицензии GNU GPLv2+ с исключениями
-  Cygwin/MSYS2 (см. MSYS2-runtime-COPYING.txt).
+  Cygwin/MSYS2 (см. MSYS2-runtime-COPYING.txt). msys-stdc++-6.dll —
+  runtime-библиотека GCC, распространяется под GPLv3+ с GCC Runtime Library
+  Exception.
   GMP, MPFR, MPC, ISL распространяются под LGPL/GPL. В комплект включены
   доступные тексты лицензий: isl-LICENSE.txt, mpfr-COPYING.txt,
   mpfr-COPYING.LESSER.txt. Полные исходники и лицензии этих библиотек

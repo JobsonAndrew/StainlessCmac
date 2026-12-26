@@ -1,5 +1,72 @@
 # Change Log
 
+## 0.9.5
+
+- Add the **StainlessC: Blocking Report** command. It analyzes every generated
+  atomic-operator and `@critical` mask region in the current project or source
+  file, prints min/max code size and min/max interrupt delay, marks nested
+  regions and regions with calls, and reports loops as unbounded on the maximum
+  path.
+- Read `F_CPU` from the effective `-DF_CPU=...` compiler flag (settings and
+  project manifest) and fall back to 16 MHz when it is not defined.
+- Use `-g1` debug line information for source locations in the report. The
+  report uses classic AVR8 instruction timing and pre-link assembly; called
+  function bodies are not expanded.
+- Render blocking-region details and the summary as aligned tables; source
+  paths are shown relative to the project or source directory when possible.
+- Expose **Clear Build Output** next to Build in the status bar, editor title and
+  context menus. For projects it also removes the project `obj` directory.
+- Annotate interrupt vector functions in blocking reports with AVR-LibC vector
+  names, for example `__vector_16 (TIMER0_OVF_vect)`, using the selected MCU
+  headers.
+- The Windows StainlessC Toolchain 0.9.5 now bundles this 0.9.5 extension VSIX.
+
+## 0.9.4
+
+- Make `.sclang` the default source extension for generated projects and list it
+  first in the language's file extensions; `.scl` remains supported.
+- Add **StainlessC: Create Empty Project**, which uses the same project layout
+  as Create New Project (`sclang.project.json`, `src/main.sclang`, README and
+  `.gitignore`) and generates a minimal `src/main.sclang` with required includes
+  and a basic `main`.
+- Expose **Rebuild Firmware** in the editor title bar, status bar and context
+  menus in addition to the command palette and `Ctrl+Alt+R`.
+
+## 0.9.3
+
+- Port the VS Code extension features from the macOS branch:
+  - add `sclang-format` support, including the **StainlessC: Format Document**
+    command, `Format Document` provider for `.scl`/`.sclang`, and `Format on
+    Save`;
+  - generate a raw `.bin` file next to `.hex`, controlled by
+    `sclang.generateBin` and the manifest field `generateBin`;
+  - add **StainlessC: Rebuild Firmware** and
+    **StainlessC: Run in AVR-GDB Simulator** commands;
+  - add keybindings for rebuild, simulator, build-and-flash and flash-HEX;
+  - resolve an empty `sclang.toolchainPath` to the platform default and expand
+    `~`;
+  - find the bundled AVR-GDB on macOS and use platform-appropriate serial port
+    examples;
+  - explain the Workspace Trust requirement for simulator debugging.
+- The Windows StainlessC Toolchain 0.9.3 now ships `sclang-format` (a
+  StainlessC-aware wrapper around clang-format 23.1.8) and its bundled style
+  file, so formatting works on Windows as well as macOS.
+- Update extension documentation and tests for the new commands and outputs.
+
+## 0.9.2
+
+- Add [THIRD-PARTY-NOTICES.md](https://github.com/JobsonAndrew/StainlessC/blob/v0.9.2/THIRD-PARTY-NOTICES.md) with the component
+  licenses, source-code offer, and the statement that StainlessC is an
+  independent GCC 16.2.0 fork rather than GNU GCC.
+- Include the notices in the installed toolchain under
+  `licenses\THIRD-PARTY-NOTICES.md`.
+- Brand the GCC build as StainlessC: `avr-gcc --version` reports
+  `(StainlessC) 16.2.0`, and the bug-reporting URL points to StainlessC instead
+  of `gcc.gnu.org`. Upstream `avr-gcc` executable names are kept for AVR build
+  compatibility.
+- Update documentation to call the build StainlessC / StainlessC Toolchain and
+  refer to GCC only as the upstream base.
+
 ## 0.9.2-macos (macOS port)
 
 - Add `sclang-format`, a StainlessC-aware formatter shipped in the macOS
@@ -34,20 +101,6 @@
 - Documentation, the toolchain README, license notices and the extension
   packaging are updated for the macOS port. The Windows installer and its
   artifacts are kept unchanged.
-
-## 0.9.2
-
-- Add [THIRD-PARTY-NOTICES.md](https://github.com/JobsonAndrew/StainlessC/blob/v0.9.2/THIRD-PARTY-NOTICES.md) with the component
-  licenses, source-code offer, and the statement that StainlessC is an
-  independent GCC 16.2.0 fork rather than GNU GCC.
-- Include the notices in the installed toolchain under
-  `licenses\THIRD-PARTY-NOTICES.md`.
-- Brand the GCC build as StainlessC: `avr-gcc --version` reports
-  `(StainlessC) 16.2.0`, and the bug-reporting URL points to StainlessC instead
-  of `gcc.gnu.org`. Upstream `avr-gcc` executable names are kept for AVR build
-  compatibility.
-- Update documentation to call the build StainlessC / StainlessC Toolchain and
-  refer to GCC only as the upstream base.
 
 ## 0.9.1
 

@@ -1,8 +1,8 @@
 StainlessC AVR8 toolchain
 =====================
 
-Версия: 0.9.2 (компилятор StainlessC на базе GCC 16.2.0 + Binutils 2.47 +
-         AVR-LibC 2.3.2 + AVRDUDE 8.3 + AVR-GDB 17.2)
+Версия: 0.9.5 (компилятор StainlessC на базе GCC 16.2.0 + Binutils 2.47 +
+         AVR-LibC 2.3.2 + AVRDUDE 8.3 + AVR-GDB 17.2 + clang-format 23.1.8)
 
 StainlessC — независимый форк GCC 16.2.0, не GNU GCC. Компилятор сообщает
 о себе как StainlessC; сообщения об ошибках направляются в трекер StainlessC.
@@ -14,6 +14,8 @@ StainlessC — независимый форк GCC 16.2.0, не GNU GCC. Ком�
   - AVR-LibC 2.3.2 (заголовки и библиотеки для AVR8)
   - AVRDUDE 8.3 (avrdude.exe и avrdude.conf, прошивка AVR-контроллеров)
   - AVR-GDB 17.2 (avr-gdb.exe, отладка AVR, включая симулятор target sim)
+  - clang-format 23.1.8 (статическая сборка) и обёртка sclang-format.exe,
+    понимающая операторы StainlessC
   - runtime DLL MSYS2 (msys-2.0.dll, msys-gmp-10.dll, msys-mpfr-6.dll,
     msys-mpc-3.dll, msys-isl-23.dll, msys-gcc_s-seh-1.dll, msys-stdc++-6.dll).
     Отдельная установка MSYS2 не требуется.
@@ -76,6 +78,27 @@ self->value). Прежнее имя this больше не поддержива�
 распознаёт их как C. Пример на StainlessC: examples\led_counter.scl.
 Пример атомарных операторов: examples\atomic.scl.
 Пример с таймером и атомарным счётчиком: examples\timer_ticks.scl.
+Основной демонстрационный пример (методы, self, :=, @, @=, @op=, @critical)
+— система программных таймеров на Timer0: examples\system_timer.sclang.
+
+Форматирование исходников
+-------------------------
+
+Команда sclang-format.exe форматирует исходники StainlessC через clang-format
+23.1.8. Операторы :=, @, @=, @op= и @critical на время работы clang-format
+экранируются, поэтому форматирование не разрывает их на части. Содержимое
+комментариев и строковых литералов сохраняется.
+
+  sclang-format src\main.sclang              # результат в stdout
+  sclang-format -i src\main.sclang           # изменить файл на месте
+  sclang-format --style=Google src\main.sclang
+  type src\main.sclang | sclang-format       # stdin -> stdout
+  sclang-format --help
+
+Стиль по умолчанию находится в share\sclang-format\.clang-format; если в
+каталоге исходника или выше есть .clang-format / _clang-format, используется
+он. Сам clang-format.exe лежит в libexec\sclang-format и не предназначен для
+прямого запуска на файлах .scl/.sclang без обёртки.
 
 Прошивка AVRDUDE
 ----------------
@@ -117,9 +140,9 @@ GDB), указав его в настройке sclang.gdbPath. Отладочн
 Расширение VS Code
 ------------------
 
-В каталоге extension находится VSIX-файл расширения StainlessC для VS Code.
-Установщик может поставить его автоматически, если при установке была
-отмечена задача «Установить расширение StainlessC для VS Code» и найден CLI
+В каталоге extension находится VSIX-файл расширения StainlessC для VS Code
+(версия 0.9.5). Установщик может поставить его автоматически, если при установке
+была отмечена задача «Установить расширение StainlessC для VS Code» и найден CLI
 VS Code. Если расширение не установилось (VS Code не найден, галочка снята
 или установка запускалась вручную), выполните:
 
@@ -132,6 +155,8 @@ VS Code. Если расширение не установилось (VS Code н
   docs\STAINLESSC-DIFFERENCES.md
 
 Лицензии компонентов, сведения об исходниках и предложение исходников — в
-каталоге licenses (включая licenses\THIRD-PARTY-NOTICES.md).
+каталоге licenses (включая licenses\THIRD-PARTY-NOTICES.md). clang-format
+распространяется под Apache-2.0 с LLVM Exception; текст — в
+licenses\LLVM-LICENSE.txt.
 
 Проект StainlessC: https://github.com/JobsonAndrew/StainlessC

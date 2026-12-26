@@ -1,8 +1,8 @@
 {
   "name": "sclang",
   "displayName": "StainlessC",
-  "description": "StainlessC language support for VS Code: syntax highlighting, LSP, one-click AVR builds, project builds, AVRDUDE flashing, AVR-GDB debugging and source formatting.",
-  "version": "0.9.2",
+  "description": "StainlessC language support for VS Code: syntax highlighting, LSP, one-click AVR builds, project builds, AVRDUDE flashing, AVR-GDB debugging, source formatting and critical-block delay reports.",
+  "version": "0.9.5",
   "publisher": "sclang",
   "license": "MIT",
   "repository": {
@@ -41,10 +41,12 @@
     "onLanguage:c",
     "onLanguage:cpp",
     "onCommand:sclang.createProject",
+    "onCommand:sclang.createEmptyProject",
     "onCommand:sclang.buildActive",
     "onCommand:sclang.buildDebug",
     "onCommand:sclang.buildProject",
     "onCommand:sclang.rebuild",
+    "onCommand:sclang.blockingReport",
     "onCommand:sclang.flash",
     "onCommand:sclang.flashHex",
     "onCommand:sclang.simulate",
@@ -65,8 +67,8 @@
           "sclang"
         ],
         "extensions": [
-          ".scl",
-          ".sclang"
+          ".sclang",
+          ".scl"
         ],
         "configuration": "./language-configuration.json"
       }
@@ -95,6 +97,12 @@
         "icon": "$(new-folder)"
       },
       {
+        "command": "sclang.createEmptyProject",
+        "title": "Create Empty Project",
+        "category": "StainlessC",
+        "icon": "$(new-file)"
+      },
+      {
         "command": "sclang.buildActive",
         "title": "Build Active File",
         "category": "StainlessC",
@@ -115,6 +123,12 @@
       {
         "command": "sclang.rebuild",
         "title": "Rebuild Firmware",
+        "category": "StainlessC",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "sclang.blockingReport",
+        "title": "Blocking Report",
         "category": "StainlessC"
       },
       {
@@ -145,7 +159,7 @@
       },
       {
         "command": "sclang.clean",
-        "title": "Clean Build Output",
+        "title": "Clear Build Output",
         "category": "StainlessC",
         "icon": "$(trash)"
       },
@@ -163,14 +177,24 @@
           "group": "navigation@1"
         },
         {
+          "command": "sclang.clean",
+          "when": "resourceLangId == sclang",
+          "group": "navigation@2"
+        },
+        {
           "command": "sclang.buildProject",
           "when": "sclang.projectAvailable",
-          "group": "navigation@2"
+          "group": "navigation@3"
+        },
+        {
+          "command": "sclang.rebuild",
+          "when": "resourceLangId == sclang",
+          "group": "navigation@4"
         },
         {
           "command": "sclang.flash",
           "when": "resourceLangId == sclang",
-          "group": "navigation@3"
+          "group": "navigation@5"
         }
       ],
       "editor/context": [
@@ -180,9 +204,19 @@
           "group": "sclang@1"
         },
         {
-          "command": "sclang.flash",
+          "command": "sclang.clean",
           "when": "resourceLangId == sclang || resourceLangId == c",
           "group": "sclang@2"
+        },
+        {
+          "command": "sclang.rebuild",
+          "when": "resourceLangId == sclang || resourceLangId == c",
+          "group": "sclang@3"
+        },
+        {
+          "command": "sclang.flash",
+          "when": "resourceLangId == sclang || resourceLangId == c",
+          "group": "sclang@4"
         }
       ],
       "explorer/context": [
@@ -192,9 +226,19 @@
           "group": "sclang@1"
         },
         {
-          "command": "sclang.flash",
+          "command": "sclang.clean",
           "when": "resourceLangId == sclang || resourceLangId == c",
           "group": "sclang@2"
+        },
+        {
+          "command": "sclang.rebuild",
+          "when": "resourceLangId == sclang || resourceLangId == c",
+          "group": "sclang@3"
+        },
+        {
+          "command": "sclang.flash",
+          "when": "resourceLangId == sclang || resourceLangId == c",
+          "group": "sclang@4"
         }
       ]
     },

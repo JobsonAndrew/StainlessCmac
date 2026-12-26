@@ -193,6 +193,30 @@ function buildCompilerArguments(options) {
     ];
 }
 
+function buildAssemblyArguments(options) {
+    const {
+        mcu,
+        optimization,
+        extraFlags,
+        includeDirectories,
+        outputPath,
+        sourcePath
+    } = options;
+    return [
+        '-x', 'c',
+        `-mmcu=${mcu}`,
+        optimization,
+        '-Wall',
+        '-fsclang',
+        '-fdiagnostics-color=never',
+        ...(includeDirectories || []).map(directory => `-I${directory}`),
+        ...(extraFlags || []),
+        '-S',
+        sourcePath,
+        '-o', outputPath
+    ];
+}
+
 function buildProjectCompileArguments(options) {
     const {
         mcu,
@@ -255,6 +279,59 @@ function buildSyntaxCheckArguments(options) {
     ];
 }
 
+function parseAvrVectorMacros(output) {
+    const vectors = {};
+    const add = (number, name) => {
+        if (!vectors[number]) {
+            vectors[number] = name;
+        } else if (!vectors[number].split('/').includes(name)) {
+            vectors[number] += `/${name}`;
+        }
+    };
+
+    for (const line of String(output || '').split(/\r?\n/)) {
+        let match = /^#define\s+([A-Za-z_][A-Za-z0-9_]*_vect)\s+_VECTOR\s*\(\s*(\d+)\s*\)/.exec(line);
+        if (match) {
+            add(match[2], match[1]);
+            continue;
+        }
+        match = /^#define\s+([A-Za-z_][A-Za-z0-9_]*)_vect_num\s+(\d+)\b/.exec(line);
+        if (match) {
+            add(match[2], `${match[1]}_vect`);
+        }
+    }
+    return vectors;
+}
+
+async function queryAvrVectorNames(compilerPath, mcu, options) {
+    const settings = options || {};
+    const result = await runProcess(
+        compilerPath,
+        [
+            `-mmcu=${mcu}`,
+            '-E', '-dM',
+            '-x', 'c',
+            '-include', 'avr/io.h',
+            '-'
+        ],
+        {
+            cwd: settings.cwd,
+            env: settings.env,
+            input: ''
+        }
+    );
+    if (result.spawnError) {
+        throw result.spawnError;
+    }
+    if (result.code !== 0) {
+        throw new Error(
+            String(result.stderr || '').trim() ||
+            `avr-gcc exited with code ${result.code} while querying vectors`
+        );
+    }
+    return parseAvrVectorMacros(result.stdout);
+}
+
 module.exports = {
     SOURCE_EXTENSIONS,
     defaultToolchainPath,
@@ -268,7 +345,10 @@ module.exports = {
     getOutputPaths,
     buildObjcopyArguments,
     buildCompilerArguments,
+    buildAssemblyArguments,
     buildProjectCompileArguments,
     buildProjectLinkArguments,
-    buildSyntaxCheckArguments
+    buildSyntaxCheckArguments,
+    parseAvrVectorMacros,
+    queryAvrVectorNames
 };

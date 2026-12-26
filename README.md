@@ -18,7 +18,8 @@ C23. Кодовое имя проекта — **StainlessClang**. Техниче
 - расширение VS Code, адаптированное для macOS (пути, порты, GDB, AVRDUDE);
 - форматтер `sclang-format` на базе clang-format 23.1.8 с поддержкой
   расширений StainlessC и интеграцией в VS Code;
-- исходники и установщик Windows-версии, сохранённые для совместимости.
+- исходники, установщик Windows-версии 0.9.5 и Windows-обёртка
+  `sclang-format`, синхронизированные с исходным проектом.
 
 StainlessC не является GNU GCC и не поддерживается проектом GCC; сведения о
 лицензиях и исходниках находятся в
@@ -29,8 +30,20 @@ StainlessC — это C23 с двумя расширениями:
 - **методы структур** — прототип метода объявляется в `struct`, определение
   пишется с квалификацией `Struct::method`, внутри доступен скрытый указатель
   `self`;
-- **атомарные операторы** — `:=`, `@`, `@=`, `@op=`, `@critical` для
-  атомарного доступа к памяти с сохранением/восстановлением `SREG` на AVR8.
+- **атомарные (блокирующие) операторы** — `:=`, `@`, `@=`, `@op=`, `@critical`
+  для атомарного доступа к памяти с сохранением/восстановлением `SREG` на AVR8.
+
+StainlessC вдохновлён языком **Cg** (C for Graphics) от **NVIDIA**. Отдельная
+цель проекта — изящно решить особенности AVR8: 16- и 32-битные обращения на
+8-битном ядре выполняются несколькими инструкциями, а ISR может прервать их
+между инструкциями. Поэтому в язык введены блокирующие операторы: они делают
+критический участок явным, а компилятор сам сохраняет и восстанавливает `SREG`
+и маскирует прерывания на время атомарной части.
+
+Задержки критических блоков можно измерить в расширении VS Code: команда
+**StainlessC: Blocking Report** находит сгенерированные участки атомарных
+операторов и `@critical` и показывает минимальную и максимальную задержку
+прерываний в тактах и времени.
 
 Если не использовать новые конструкции, программа компилируется как обычный
 C23.
@@ -146,25 +159,32 @@ int main(void)
 [sclang-examples/system_timer.sclang](sclang-examples/system_timer.sclang).
 Версия с комментариями на русском языке —
 [sclang-examples/system_timer_ru.sclang](sclang-examples/system_timer_ru.sclang).
-Сборка:
+Сборка на macOS:
 
 ```bash
 sclang-gcc -mmcu=atmega328pb -Os sclang-examples/system_timer.sclang -o system_timer.elf
 sclang-objcopy -O ihex system_timer.elf system_timer.hex
 ```
 
+Сборка на Windows (PowerShell):
+
+```powershell
+C:\sclang-toolchain\bin\sclang-gcc.cmd -mmcu=atmega328pb -Os sclang-examples\system_timer.sclang -o system_timer.elf
+C:\sclang-toolchain\bin\sclang-objcopy.cmd -O ihex system_timer.elf system_timer.hex
+```
+
 ## Установка на macOS
 
 Готовый пакет для Apple Silicon (arm64) публикуется в
 [GitHub Releases](https://github.com/JobsonAndrew/StainlessCmac/releases)
-(тег `v0.9.2-macos`):
-`StainlessC-Toolchain-0.9.2-macos-arm64.tar.gz`. Установка не требует
+(тег `v0.9.5-macos`):
+`StainlessC-Toolchain-0.9.5-macos-arm64.tar.gz`. Установка не требует
 `sudo`, Homebrew, MSYS2 или Rosetta:
 
 ```bash
-curl -fLO https://github.com/JobsonAndrew/StainlessCmac/releases/download/v0.9.2-macos/StainlessC-Toolchain-0.9.2-macos-arm64.tar.gz
-tar -xzf StainlessC-Toolchain-0.9.2-macos-arm64.tar.gz
-bash StainlessC-Toolchain-0.9.2-macos-arm64/install.sh
+curl -fLO https://github.com/JobsonAndrew/StainlessCmac/releases/download/v0.9.5-macos/StainlessC-Toolchain-0.9.5-macos-arm64.tar.gz
+tar -xzf StainlessC-Toolchain-0.9.5-macos-arm64.tar.gz
+bash StainlessC-Toolchain-0.9.5-macos-arm64/install.sh
 ```
 
 `install.sh` копирует тулчейн в `~/sclang-toolchain`, добавляет его `bin` в
@@ -247,9 +267,14 @@ sclang-gdb led.elf
 
 ## Расширение VS Code
 
-Команды **StainlessC: Build Active File**, **Build Project**, **Rebuild
-Firmware**, **Build and Flash**, **Flash HEX**, **Run in AVR-GDB Simulator** и
-**Format Document** работают с тулчейном из `sclang.toolchainPath`. На macOS
+Команды **StainlessC: Create New Project**, **Create Empty Project**,
+**Build Active File**, **Build Project**, **Rebuild Firmware**,
+**Blocking Report**, **Build and Flash**, **Flash HEX**,
+**Run in AVR-GDB Simulator**, **Clear Build Output** и **Format Document**
+работают с тулчейном из `sclang.toolchainPath`. Команда **Clear Build Output**
+удаляет `.elf`/`.hex`/`.bin` текущего файла, а для проекта — и каталог `obj`.
+Отчёт **Blocking Report** показывает задержки сгенерированных критических
+участков. На macOS
 значение по умолчанию — `~/sclang-toolchain`; если тулчейн установлен в другой
 каталог, укажите путь в настройке. Сборка создаёт `.elf`, `.hex` и `.bin`
 (`.bin` управляется настройкой `sclang.generateBin`). Для `.scl`/`.sclang`
@@ -274,7 +299,7 @@ Save; для `.c` используйте **StainlessC: Format Document**.
 Установка из репозитория:
 
 ```bash
-code --install-extension vscode-sclang/StainlessC-0.9.2.vsix
+code --install-extension vscode-sclang/StainlessC-0.9.5.vsix
 ```
 
 Установщик тулчейна делает это автоматически, если находит VS Code.
@@ -300,8 +325,8 @@ cd vscode-sclang && npm ci && npm run package && cd ..
 bash installer-macos/build-installer.sh
 
 # 4. Установить получившийся пакет.
-tar -xzf installer-macos/dist/StainlessC-Toolchain-0.9.2-macos-arm64.tar.gz -C /tmp
-bash /tmp/StainlessC-Toolchain-0.9.2-macos-arm64/install.sh
+tar -xzf installer-macos/dist/StainlessC-Toolchain-0.9.5-macos-arm64.tar.gz -C /tmp
+bash /tmp/StainlessC-Toolchain-0.9.5-macos-arm64/install.sh
 ```
 
 После шага 1 тулчейн уже установлен в `~/sclang-toolchain`; шаг 4 нужен для
@@ -324,18 +349,59 @@ self-test описаны в [installer-macos/README.md](installer-macos/README.m
 
 ## Установщик Windows
 
-В `installer/` сохранён проект сборки установщика (Inno Setup) для Windows:
-компилятор StainlessC на базе GCC 16.2.0 + Binutils 2.47 + AVR-LibC 2.3.2 +
-AVRDUDE 8.3 + AVR-GDB 17.2. Установщик кладёт runtime DLL MSYS2 внутрь
-тулчейна, убирает отладочную информацию из исполняемых файлов и AVR-архивов,
-по желанию добавляет `bin` в `PATH`, создаёт ярлыки в меню «Пуск» и умеет
-удаляться штатным способом.
+В `installer/` находится проект сборки установщика (Inno Setup) для
+AVR8-тулчейна **StainlessC Toolchain**: компилятор StainlessC на базе
+GCC 16.2.0 + Binutils 2.47 + AVR-LibC 2.3.2 + AVRDUDE 8.3 + AVR-GDB 17.2 +
+clang-format 23.1.8. Установщик кладёт runtime DLL MSYS2 внутрь тулчейна,
+убирает отладочную информацию из исполняемых файлов и AVR-архивов (включая
+DWARF5 из `libgcc.a`, который не понимает старый AVR-GDB 7.8), по желанию
+добавляет `bin` в `PATH`, создаёт ярлыки в меню «Пуск» и умеет удаляться
+штатным способом.
 
 Готовый установщик лежит в репозитории:
-[installer/dist/StainlessC-Toolchain-0.9.2-setup.exe](installer/dist/StainlessC-Toolchain-0.9.2-setup.exe).
-Рядом находится файл с SHA-256. Подробности — в
+[installer/dist/StainlessC-Toolchain-0.9.5-setup.exe](installer/dist/StainlessC-Toolchain-0.9.5-setup.exe).
+Рядом находится файл с SHA-256. При пересборке скрипт обновляет установщик
+в `installer/dist/`. Установщик кладёт тексты лицензий и
+`THIRD-PARTY-NOTICES.md` в `<установка>\licenses`.
+
+В установщик 0.9.5 встроен VSIX расширения VS Code версии 0.9.5; на странице
+дополнительных задач есть галочка
+**«Установить расширение StainlessC для VS Code»**. Если она отмечена и найден
+`code.cmd`, расширение ставится автоматически. VSIX расширения версии 0.9.5
+также лежит в репозитории:
+[vscode-sclang/StainlessC-0.9.5.vsix](vscode-sclang/StainlessC-0.9.5.vsix).
+
+Для прошивки используется встроенный в тулчейн AVRDUDE 8.3
+(`C:\sclang-toolchain\bin\avrdude.exe`); расширение умеет собирать свежий HEX
+и прошивать контроллер командами **Build and Flash** / **Flash HEX**.
+Для отладки в тулчейн входит AVR-GDB 17.2 (`C:\sclang-toolchain\bin\avr-gdb.exe`);
+расширение также может использовать внешний GDB из Atmel Studio, Microchip
+XC8 или `PATH`; путь можно задать в `sclang.gdbPath`. Для форматирования
+исходников в тулчейн включён `sclang-format` (обёртка над статическим
+clang-format 23.1.8).
+
+Подробности и команды сборки — в
 [installer/README.md](installer/README.md). Windows-установщик не входит в
 macOS-пакет и в macOS-сборке не используется.
+
+## Сборка компилятора
+
+StainlessC — форк дерева GCC 16.2.0; инструкции по сборке компилятора
+находятся в `INSTALL/` и `gcc/doc/install.texi`. По умолчанию configure
+помечает сборку как StainlessC и направляет сообщения об ошибках в трекер
+StainlessC. Расширения включены по умолчанию (`-fsclang`), отключаются опцией
+`-fno-sclang`.
+
+Для сборки программ под AVR используется AVR-тулчейн на базе StainlessC
+(поддерживаются AVR8-устройства, включая ATmega328P и ATmega328PB). Пример:
+
+```powershell
+C:\sclang-toolchain\bin\sclang-gcc.cmd -mmcu=atmega328pb -Os app.scl -o app.elf
+C:\sclang-toolchain\bin\sclang-objcopy.cmd -O ihex app.elf app.hex
+```
+
+Готовый Windows-тулчейн распространяется установщиком (см. раздел выше);
+приведённая команда показывает, как им пользоваться.
 
 ## Документация
 
@@ -347,28 +413,32 @@ macOS-пакет и в macOS-сборке не используется.
   обычного C, примеры и команды сборки.
 - [installer-macos/README.md](installer-macos/README.md) — сборка, упаковка и
   установка тулчейна для macOS, требования, self-test и форматирование.
+- [installer/README.md](installer/README.md) — сборка Windows-установщика
+  StainlessC Toolchain и состав Windows-тулчейна.
 - [sclang-examples/system_timer.sclang](sclang-examples/system_timer.sclang) —
   **основной демонстрационный пример**: система программных таймеров на Timer0,
   все расширения StainlessC и подробные комментарии в одном файле.
 - [sclang-examples/](sclang-examples/) — остальные примеры программ.
 - [sclang-tests/](sclang-tests/) — тесты атомарных операторов и методов.
 - [vscode-sclang/README.md](vscode-sclang/README.md) — расширение VS Code:
-  подсветка StainlessC, языковой сервер (LSP), создание нового проекта,
-  сборка одиночных файлов и проектов по `sclang.project.json`, генерация
-  `.elf`/`.hex`/`.bin`, Rebuild, форматирование, прошивка через AVRDUDE и
-  отладка/симулятор через AVR-GDB.
+  подсветка StainlessC, языковой сервер (LSP), создание нового и пустого
+  проекта, сборка одиночных файлов и проектов по `sclang.project.json`
+  (ELF/HEX/BIN), пересборка, очистка, отчёт о блокирующих участках, прошивка
+  через AVRDUDE, отладка через AVR-GDB и форматирование исходников.
 
 ## Состав репозитория
 
 - `gcc/` — исходники форка GCC 16.2.0: C-фронтенд с расширениями StainlessC,
   AVR-бэкенд и остальные компоненты;
 - `sclang-examples/`, `sclang-tests/` — примеры и тесты языка;
-- `vscode-sclang/` — исходники расширения VS Code (версия 0.9.2; LSP,
-  прошивка через AVRDUDE и отладка через AVR-GDB);
+- `vscode-sclang/` — исходники расширения VS Code (версия 0.9.5; LSP,
+  BIN/HEX, прошивка через AVRDUDE, отладка через AVR-GDB, форматирование,
+  отчёт о блокирующих участках);
 - `installer-macos/` — скрипты сборки и упаковки macOS-тулчейна, обёртки,
   `install.sh`/`uninstall.sh`, шаблоны README и лицензий;
-- `installer/` — скрипты сборки установщика StainlessC Toolchain для Windows
-  (сохранены из исходного репозитория).
+- `installer/` — скрипты сборки установщика StainlessC Toolchain для Windows,
+  исходник общей обёртки `sclang-format` и её Windows-бинари
+  (синхронизированы с исходным репозиторием).
 
 ## История
 
@@ -378,6 +448,8 @@ macOS-пакет и в macOS-сборке не используется.
 поверх исходного репозитория
 [JobsonAndrew/StainlessC](https://github.com/JobsonAndrew/StainlessC): нативная
 сборка тулчейна, установщик, адаптация расширения VS Code и документации.
+Windows-часть, расширение и общие инструменты синхронизируются с исходным
+репозиторием (версия 0.9.5).
 
 ## Лицензия
 
@@ -386,8 +458,12 @@ StainlessC — независимый форк GCC 16.2.0; он не являе�
 и предложение исходников — в [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 GCC распространяется под GNU GPLv3 и совместимыми лицензиями; см. файлы
-`COPYING*` в корне. AVRDUDE 8.3 распространяется под GNU GPLv2 — см. файл
-`COPYING` в корне. AVR-GDB 17.2 распространяется под GNU GPLv3. GMP, MPFR, MPC
-и libusb распространяются под LGPL/GPL; их тексты входят в macOS-пакет
-(`licenses/`). Расширение VS Code распространяется под MIT — см.
-`vscode-sclang/LICENSE`.
+`COPYING*` в корне. AVRDUDE 8.3 распространяется под GNU GPLv2 — см.
+`installer/licenses-README.txt` и файл `COPYING` в корне. AVR-GDB 17.2
+распространяется под GNU GPLv3 — см. `installer/licenses-README.txt` и
+`installer/vendor/gdb/README.md`. clang-format 23.1.8 распространяется под
+Apache-2.0 с LLVM Exception — см. `installer/vendor/sclang-format/README.md`
+и тексты лицензий в macOS-пакете (`licenses/`). GMP, MPFR, MPC и libusb
+распространяются под LGPL/GPL; их тексты входят в macOS-пакет (`licenses/`) и
+`installer/licenses-README.txt`. Расширение VS Code распространяется под MIT —
+см. `vscode-sclang/LICENSE`.

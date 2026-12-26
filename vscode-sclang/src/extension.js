@@ -2,6 +2,7 @@
 
 const vscode = require('vscode');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const compiler = require('./compiler');
 const project = require('./project');
@@ -9,6 +10,7 @@ const MCUS = require('./mcus');
 const avrdude = require('./avrdude');
 const formatter = require('./formatter');
 const projectTemplate = require('./projectTemplate');
+const blockingReport = require('./blockingReport');
 const { LanguageClient, TransportKind } = require('vscode-languageclient/node');
 
 const PREFERRED_MCUS = [
@@ -28,6 +30,8 @@ let diagnosticsCollection;
 let mcuStatusBar;
 let flashStatusBar;
 let buildStatusBar;
+let rebuildStatusBar;
+let cleanStatusBar;
 let projectStatusBar;
 let isBuilding = false;
 let isFlashing = false;
@@ -151,7 +155,7 @@ function applyDiagnostics(result, sourceDir) {
 }
 
 function updateStatusBars() {
-    if (!mcuStatusBar || !buildStatusBar || !flashStatusBar) {
+    if (!mcuStatusBar || !buildStatusBar || !rebuildStatusBar || !cleanStatusBar || !flashStatusBar) {
         return;
     }
 
@@ -172,6 +176,14 @@ function updateStatusBars() {
         buildStatusBar.tooltip = 'StainlessC: build active file (Ctrl+Alt+B)';
         buildStatusBar.command = 'sclang.buildActive';
         buildStatusBar.show();
+        cleanStatusBar.text = '$(trash) Clear';
+        cleanStatusBar.tooltip = 'StainlessC: clear build output';
+        cleanStatusBar.command = 'sclang.clean';
+        cleanStatusBar.show();
+        rebuildStatusBar.text = '$(refresh) Rebuild';
+        rebuildStatusBar.tooltip = 'StainlessC: rebuild active file or project (Ctrl+Alt+R)';
+        rebuildStatusBar.command = 'sclang.rebuild';
+        rebuildStatusBar.show();
         const programmer = String(config.get('programmer') || '').trim();
         flashStatusBar.text = '$(zap) Flash';
         flashStatusBar.tooltip = programmer
@@ -181,6 +193,8 @@ function updateStatusBars() {
         flashStatusBar.show();
     } else {
         buildStatusBar.hide();
+        cleanStatusBar.hide();
+        rebuildStatusBar.hide();
         flashStatusBar.hide();
     }
 
@@ -1317,16 +1331,16 @@ function projectNameError(name, parentDirectory) {
     return undefined;
 }
 
-async function createProject() {
+async function requestProjectLocation(dialogTitle) {
     const parentSelection = await vscode.window.showOpenDialog({
         canSelectFiles: false,
         canSelectFolders: true,
         canSelectMany: false,
         openLabel: 'Select Parent Folder',
-        title: 'StainlessC: Select Parent Folder for New Project'
+        title: dialogTitle
     });
     if (!parentSelection || parentSelection.length === 0) {
-        return;
+        return undefined;
     }
     const parentDirectory = parentSelection[0].fsPath;
     const name = await vscode.window.showInputBox({
@@ -1335,16 +1349,56 @@ async function createProject() {
         validateInput: value => projectNameError(value, parentDirectory)
     });
     if (name === undefined) {
-        return;
+        return undefined;
     }
     const projectName = name.trim();
     const nameError = projectNameError(projectName, parentDirectory);
     if (nameError) {
         vscode.window.showErrorMessage(`StainlessC: ${nameError}`);
+        return undefined;
+    }
+    return {
+        parentDirectory,
+        projectName,
+        projectDirectory: path.join(parentDirectory, projectName)
+    };
+}
+
+async function showCreatedProject(projectName, projectDirectory, mainSourcePath, kind) {
+    const mainFileName = path.basename(mainSourcePath);
+    const action = await vscode.window.showInformationMessage(
+        `StainlessC: ${kind} "${projectName}" created at ${projectDirectory}`,
+        'Open Project',
+        `Open ${mainFileName}`
+    );
+    if (action === 'Open Project') {
+        await vscode.commands.executeCommand(
+            'vscode.openFolder',
+            vscode.Uri.file(projectDirectory),
+            true
+        );
+    } else if (action === `Open ${mainFileName}`) {
+        try {
+            const document = await vscode.workspace.openTextDocument(
+                vscode.Uri.file(mainSourcePath)
+            );
+            await vscode.window.showTextDocument(document);
+        } catch (error) {
+            vscode.window.showErrorMessage(
+                `StainlessC: cannot open ${mainFileName}: ${error.message}`
+            );
+        }
+    }
+}
+
+async function createProjectWithSource(dialogTitle, kind, mainSource) {
+    const location = await requestProjectLocation(dialogTitle);
+    if (!location) {
         return;
     }
-    const projectDirectory = path.join(parentDirectory, projectName);
+    const { parentDirectory, projectName, projectDirectory } = location;
     const sourceDirectory = path.join(projectDirectory, 'src');
+    const mainSourcePath = path.join(sourceDirectory, projectTemplate.MAIN_FILE_NAME);
     const mcu = String(
         getConfiguration(vscode.Uri.file(parentDirectory)).get('mcu') ||
         projectTemplate.DEFAULT_MCU
@@ -1360,11 +1414,7 @@ async function createProject() {
             projectTemplate.createManifest({ name: projectName, mcu }),
             'utf8'
         );
-        fs.writeFileSync(
-            path.join(sourceDirectory, 'main.scl'),
-            projectTemplate.createMainSource(),
-            'utf8'
-        );
+        fs.writeFileSync(mainSourcePath, mainSource, 'utf8');
         fs.writeFileSync(
             path.join(projectDirectory, 'README.md'),
             projectTemplate.createReadme({ name: projectName, mcu }),
@@ -1384,33 +1434,244 @@ async function createProject() {
             }
         }
         vscode.window.showErrorMessage(
-            `StainlessC: cannot create project: ${error.message}`
+            `StainlessC: cannot create ${kind}: ${error.message}`
         );
         return;
     }
 
-    const action = await vscode.window.showInformationMessage(
-        `StainlessC: project "${projectName}" created at ${projectDirectory}`,
-        'Open Project',
-        'Open main.scl'
+    await showCreatedProject(projectName, projectDirectory, mainSourcePath, kind);
+}
+
+async function createProject() {
+    await createProjectWithSource(
+        'StainlessC: Select Parent Folder for New Project',
+        'project',
+        projectTemplate.createMainSource()
     );
-    if (action === 'Open Project') {
-        await vscode.commands.executeCommand(
-            'vscode.openFolder',
-            vscode.Uri.file(projectDirectory),
-            true
-        );
-    } else if (action === 'Open main.scl') {
+}
+
+async function createEmptyProject() {
+    await createProjectWithSource(
+        'StainlessC: Select Parent Folder for Empty Project',
+        'empty project',
+        projectTemplate.createEmptyMainSource()
+    );
+}
+
+function resolveBlockingReportTarget(argument) {
+    const activeUri = resolveSourceUri(argument);
+    const activeBuildable = Boolean(activeUri && isBuildable(activeUri));
+    const manifestPath = activeBuildable
+        ? findProjectForUri(activeUri)
+        : findWorkspaceProjectFile();
+
+    if (manifestPath) {
+        let manifest;
         try {
-            const document = await vscode.workspace.openTextDocument(
-                vscode.Uri.file(path.join(sourceDirectory, 'main.scl'))
-            );
-            await vscode.window.showTextDocument(document);
+            manifest = project.loadManifest(manifestPath);
         } catch (error) {
-            vscode.window.showErrorMessage(
-                `StainlessC: cannot open main.scl: ${error.message}`
-            );
+            vscode.window.showErrorMessage(`StainlessC: ${error.message}`);
+            return undefined;
         }
+
+        const manifestUri = vscode.Uri.file(manifestPath);
+        const config = getConfiguration(manifestUri);
+        const sources = (() => {
+            try {
+                return project.expandSources(manifest.directory, manifest.sources);
+            } catch (error) {
+                vscode.window.showErrorMessage(`StainlessC: ${error.message}`);
+                return undefined;
+            }
+        })();
+        if (!sources) {
+            return undefined;
+        }
+
+        const flagEntries = [
+            ...(config.get('extraCompilerFlags') || []).map(value => ({
+                value,
+                source: 'sclang.extraCompilerFlags'
+            })),
+            ...(manifest.compilerFlags || []).map(value => ({
+                value,
+                source: 'sclang.project.json'
+            }))
+        ];
+
+        return {
+            kind: 'project',
+            label: `project "${manifest.name}" (${sources.length} source${sources.length === 1 ? '' : 's'})`,
+            projectName: manifest.name,
+            mcu: manifest.mcu || config.get('mcu') || 'atmega328pb',
+            optimization: manifest.optimization || config.get('optimization') || '-Os',
+            flagEntries,
+            extraFlags: flagEntries.map(entry => entry.value),
+            includeDirectories: (manifest.includeDirectories || [])
+                .map(directory => path.resolve(manifest.directory, directory)),
+            sources,
+            cwd: manifest.directory,
+            toolchainPath: compiler.resolveToolchainPath(config.get('toolchainPath')),
+            msys2BinPath: String(config.get('msys2BinPath') || '').trim()
+        };
+    }
+
+    if (!activeBuildable) {
+        vscode.window.showErrorMessage(
+            'StainlessC: open a .sclang/.scl/.c source file or a project with ' +
+            'sclang.project.json first.'
+        );
+        return undefined;
+    }
+
+    const sourcePath = activeUri.fsPath;
+    const config = getConfiguration(activeUri);
+    const flagEntries = (config.get('extraCompilerFlags') || []).map(value => ({
+        value,
+        source: 'sclang.extraCompilerFlags'
+    }));
+
+    return {
+        kind: 'file',
+        label: path.basename(sourcePath),
+        mcu: config.get('mcu') || 'atmega328pb',
+        optimization: config.get('optimization') || '-Os',
+        flagEntries,
+        extraFlags: flagEntries.map(entry => entry.value),
+        includeDirectories: [],
+        sources: [sourcePath],
+        cwd: path.dirname(sourcePath),
+        toolchainPath: compiler.resolveToolchainPath(config.get('toolchainPath')),
+        msys2BinPath: String(config.get('msys2BinPath') || '').trim()
+    };
+}
+
+async function runBlockingReport(argument) {
+    if (isBuilding) {
+        vscode.window.showInformationMessage('StainlessC: a build is already running.');
+        return;
+    }
+    if (isFlashing) {
+        vscode.window.showInformationMessage('StainlessC: flashing is already running.');
+        return;
+    }
+
+    const target = resolveBlockingReportTarget(argument);
+    if (!target) {
+        return;
+    }
+
+    const compilerPath = compiler.findTool(target.toolchainPath, 'avr-gcc');
+    if (!fs.existsSync(compilerPath)) {
+        await reportMissingTool(compilerPath, 'sclang.toolchainPath');
+        return;
+    }
+
+    const fCpuInfo = blockingReport.extractFcpu(target.flagEntries);
+    const environment = compiler.buildEnvironment(target.toolchainPath, target.msys2BinPath);
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sclang-blocking-'));
+    const assemblies = [];
+    let failed = false;
+
+    try {
+        await vscode.window.withProgress(
+            {
+                location: vscode.ProgressLocation.Notification,
+                title: 'StainlessC: Blocking Report',
+                cancellable: false
+            },
+            async progress => {
+                for (let index = 0; index < target.sources.length; index++) {
+                    const sourcePath = target.sources[index];
+                    progress.report({
+                        message: `Analyzing ${index + 1}/${target.sources.length}: ${path.basename(sourcePath)}`
+                    });
+                    const outputPath = path.join(tempDir, `source-${index}.s`);
+                    const result = await compiler.runProcess(
+                        compilerPath,
+                        compiler.buildAssemblyArguments({
+                            mcu: target.mcu,
+                            optimization: target.optimization,
+                            extraFlags: [...target.extraFlags, '-g1'],
+                            includeDirectories: target.includeDirectories,
+                            outputPath,
+                            sourcePath
+                        }),
+                        { cwd: target.cwd, env: environment }
+                    );
+
+                    if (result.spawnError) {
+                        outputChannel.clear();
+                        outputChannel.appendLine(
+                            `[StainlessC] Blocking report: cannot start ${compilerPath}`
+                        );
+                        outputChannel.appendLine(result.spawnError.message);
+                        outputChannel.show(true);
+                        failed = true;
+                        return;
+                    }
+
+                    if (result.code !== 0) {
+                        outputChannel.clear();
+                        outputChannel.appendLine(
+                            `[StainlessC] Blocking report: compilation failed for ${sourcePath}`
+                        );
+                        logProcessOutput(result);
+                        outputChannel.show(true);
+                        applyDiagnostics(result, target.cwd);
+                        failed = true;
+                        return;
+                    }
+
+                    assemblies.push({
+                        file: sourcePath,
+                        text: fs.readFileSync(outputPath, 'utf8')
+                    });
+                }
+            }
+        );
+
+        if (failed) {
+            return;
+        }
+
+        const analysis = blockingReport.analyzeBlockingFiles(assemblies, { fCpuInfo });
+        let vectorNames;
+        if (analysis.regions.some(region =>
+            /^__vector_\d+(?:\..*)?$/.test(region.functionName)
+        )) {
+            try {
+                vectorNames = await compiler.queryAvrVectorNames(
+                    compilerPath,
+                    target.mcu,
+                    {
+                        cwd: target.cwd,
+                        env: environment
+                    }
+                );
+            } catch (error) {
+                vectorNames = undefined;
+            }
+        }
+        const lines = blockingReport.formatBlockingReport(analysis, {
+            target: `${target.mcu}, ${target.optimization}`,
+            label: target.label,
+            prefix: '[StainlessC]',
+            baseDirectory: target.cwd,
+            vectorNames
+        });
+
+        outputChannel.clear();
+        for (const line of lines) {
+            outputChannel.appendLine(line);
+        }
+        outputChannel.show(true);
+    } catch (error) {
+        vscode.window.showErrorMessage(
+            `StainlessC: blocking report failed: ${error.message}`
+        );
+    } finally {
+        fs.rmSync(tempDir, { recursive: true, force: true });
     }
 }
 
@@ -1423,34 +1684,78 @@ async function cleanOutput(argument) {
         return;
     }
 
-    const config = getConfiguration(sourceUri);
-    const workspaceFolder = vscode.workspace.getWorkspaceFolder(sourceUri);
-    const outputs = compiler.getOutputPaths(
-        sourceUri.fsPath,
-        config.get('outputDirectory'),
-        workspaceFolder ? workspaceFolder.uri.fsPath : undefined
-    );
-
-    let removed = 0;
-    for (const file of [outputs.elfPath, outputs.hexPath, outputs.binPath]) {
-        if (fs.existsSync(file)) {
-            try {
-                fs.rmSync(file, { force: true });
-                removed++;
-            } catch (error) {
+    let files;
+    let objDirectory;
+    try {
+        if (findProjectForUri(sourceUri)) {
+            const target = projectOutputsForUri(sourceUri);
+            if (!target) {
                 vscode.window.showErrorMessage(
-                    `StainlessC: cannot remove ${file}: ${error.message}`
+                    'StainlessC: cannot resolve project build outputs.'
                 );
                 return;
             }
+            files = [target.elfPath, target.hexPath, target.binPath];
+            objDirectory = path.join(target.outDir, 'obj');
+        } else {
+            const config = getConfiguration(sourceUri);
+            const workspaceFolder = vscode.workspace.getWorkspaceFolder(sourceUri);
+            const outputs = compiler.getOutputPaths(
+                sourceUri.fsPath,
+                config.get('outputDirectory'),
+                workspaceFolder ? workspaceFolder.uri.fsPath : undefined
+            );
+            files = [outputs.elfPath, outputs.hexPath, outputs.binPath];
+        }
+    } catch (error) {
+        vscode.window.showErrorMessage(
+            `StainlessC: cannot resolve build outputs: ${error.message}`
+        );
+        return;
+    }
+
+    let removedFiles = 0;
+    for (const file of files) {
+        if (!fs.existsSync(file)) {
+            continue;
+        }
+        try {
+            fs.rmSync(file, { force: true });
+            removedFiles++;
+        } catch (error) {
+            vscode.window.showErrorMessage(
+                `StainlessC: cannot remove ${file}: ${error.message}`
+            );
+            return;
         }
     }
-    if (removed > 0) {
+
+    let removedObjectDirectory = false;
+    if (objDirectory && fs.existsSync(objDirectory)) {
+        try {
+            fs.rmSync(objDirectory, { recursive: true, force: true });
+            removedObjectDirectory = true;
+        } catch (error) {
+            vscode.window.showErrorMessage(
+                `StainlessC: cannot remove ${objDirectory}: ${error.message}`
+            );
+            return;
+        }
+    }
+
+    const removed = [];
+    if (removedFiles > 0) {
+        removed.push(`${removedFiles} file(s)`);
+    }
+    if (removedObjectDirectory) {
+        removed.push('obj directory');
+    }
+    if (removed.length > 0) {
         vscode.window.showInformationMessage(
-            `StainlessC: removed ${removed} build output file(s).`
+            `StainlessC: cleared ${removed.join(' and ')}.`
         );
     } else {
-        vscode.window.showInformationMessage('StainlessC: nothing to clean.');
+        vscode.window.showInformationMessage('StainlessC: no build output to clear.');
     }
 }
 
@@ -1747,6 +2052,20 @@ function activate(context) {
         vscode.StatusBarAlignment.Right,
         101
     );
+    cleanStatusBar = vscode.window.createStatusBarItem(
+        vscode.StatusBarAlignment.Right,
+        100.75
+    );
+    cleanStatusBar.text = '$(trash) Clear';
+    cleanStatusBar.tooltip = 'StainlessC: clear build output';
+    cleanStatusBar.command = 'sclang.clean';
+    rebuildStatusBar = vscode.window.createStatusBarItem(
+        vscode.StatusBarAlignment.Right,
+        100.5
+    );
+    rebuildStatusBar.text = '$(refresh) Rebuild';
+    rebuildStatusBar.tooltip = 'StainlessC: rebuild active file or project (Ctrl+Alt+R)';
+    rebuildStatusBar.command = 'sclang.rebuild';
     projectStatusBar = vscode.window.createStatusBarItem(
         vscode.StatusBarAlignment.Right,
         102
@@ -1761,12 +2080,16 @@ function activate(context) {
         mcuStatusBar,
         flashStatusBar,
         buildStatusBar,
+        cleanStatusBar,
+        rebuildStatusBar,
         projectStatusBar,
         vscode.commands.registerCommand('sclang.createProject', createProject),
+        vscode.commands.registerCommand('sclang.createEmptyProject', createEmptyProject),
         vscode.commands.registerCommand('sclang.buildActive', buildActive),
         vscode.commands.registerCommand('sclang.buildDebug', buildDebug),
         vscode.commands.registerCommand('sclang.buildProject', buildProject),
         vscode.commands.registerCommand('sclang.rebuild', rebuildFirmware),
+        vscode.commands.registerCommand('sclang.blockingReport', runBlockingReport),
         vscode.commands.registerCommand('sclang.flash', buildAndFlash),
         vscode.commands.registerCommand('sclang.flashHex', flashHex),
         vscode.commands.registerCommand('sclang.simulate', runSimulator),
