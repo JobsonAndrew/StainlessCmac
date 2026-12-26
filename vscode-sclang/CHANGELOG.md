@@ -1,5 +1,15 @@
 # Change Log
 
+## 0.9.5-macos (macOS port)
+
+- Sync the macOS fork with StainlessC 0.9.5: add **Blocking Report**,
+  **Clear Build Output**, **Create Empty Project**, the Rebuild UI actions and
+  the accompanying extension, documentation and Windows-installer updates.
+- Rebuild the macOS toolchain package as 0.9.5 and keep the native
+  `installer-macos` build and installation flow.
+- Use the shared macOS/Windows `installer/tools/sclang-format.cpp` wrapper
+  source for the macOS `sclang-format` binary.
+
 ## 0.9.5
 
 - Add the **StainlessC: Blocking Report** command. It analyzes every generated

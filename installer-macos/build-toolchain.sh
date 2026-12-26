@@ -37,7 +37,7 @@ JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 MAKE_BIN="${MAKE:-make}"
 CMAKE_BIN="${CMAKE:-cmake}"
 
-VERSION="0.9.2"
+VERSION="0.9.5"
 GCC_VERSION="16.2.0"
 BINUTILS_VERSION="2.47"
 AVR_LIBC_VERSION="2.3.2"
@@ -463,7 +463,7 @@ build_formatter() {
 
     build_step "sclang-format-compile" \
         clang++ -std=c++17 -O2 -Wall -Wextra \
-        -o "$PREFIX/bin/sclang-format" "$SCRIPT_DIR/tools/sclang-format.cpp"
+        -o "$PREFIX/bin/sclang-format" "$REPO_ROOT/installer/tools/sclang-format.cpp"
     chmod +x "$PREFIX/bin/sclang-format"
 
     "$engine" --version | sed -n '1p'

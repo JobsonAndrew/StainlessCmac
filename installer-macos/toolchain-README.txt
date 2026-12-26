@@ -1,7 +1,7 @@
 StainlessC AVR8 toolchain для macOS
 ===================================
 
-Версия: 0.9.2 (компилятор StainlessC на базе GCC 16.2.0 + Binutils 2.47 +
+Версия: 0.9.5 (компилятор StainlessC на базе GCC 16.2.0 + Binutils 2.47 +
          AVR-LibC 2.3.2 + AVRDUDE 8.3 + AVR-GDB 17.2 + clang-format 23.1.8)
 
 StainlessC — независимый форк GCC 16.2.0, не GNU GCC. Компилятор сообщает

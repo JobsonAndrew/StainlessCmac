@@ -18,16 +18,16 @@ AVR8-тулчейна **StainlessC Toolchain** на macOS:
 сторонних dylib. Используются только системные библиотеки macOS.
 
 > Готовый пакет в GitHub Releases собран для Apple Silicon (arm64) и проверен
-> на macOS 27.2 / Apple M4. Для Intel Mac и других версий macOS используйте
+> на macOS 27.3 / Apple M4. Для Intel Mac и других версий macOS используйте
 > сборку из исходников: скрипты не привязаны к arm64, но бинарный пакет
 > x86_64 в релизе не публикуется.
 
 ## Быстрая установка (Apple Silicon)
 
 ```bash
-curl -fLO https://github.com/JobsonAndrew/StainlessCmac/releases/download/v0.9.2-macos/StainlessC-Toolchain-0.9.2-macos-arm64.tar.gz
-tar -xzf StainlessC-Toolchain-0.9.2-macos-arm64.tar.gz
-bash StainlessC-Toolchain-0.9.2-macos-arm64/install.sh
+curl -fLO https://github.com/JobsonAndrew/StainlessCmac/releases/download/v0.9.5-macos/StainlessC-Toolchain-0.9.5-macos-arm64.tar.gz
+tar -xzf StainlessC-Toolchain-0.9.5-macos-arm64.tar.gz
+bash StainlessC-Toolchain-0.9.5-macos-arm64/install.sh
 ```
 
 Пакет устанавливается в `~/sclang-toolchain` (без `sudo`). `install.sh`:
@@ -76,7 +76,7 @@ sclang-format -i app.scl
   тулчейн).
 
 Homebrew, MSYS2, Rosetta и системный `avr-gcc` не требуются. Сборка
-проверена на macOS 27.2, Apple clang 21, Apple M4 (10 ядер, 16 ГБ ОЗУ).
+проверена на macOS 27.3, Apple clang 21, Apple M4 (10 ядер, 16 ГБ ОЗУ).
 
 ## Сборка из исходников
 
@@ -95,8 +95,8 @@ bash installer-macos/build-toolchain.sh
 bash installer-macos/build-installer.sh
 
 # 4. Установить из получившегося архива.
-tar -xzf installer-macos/dist/StainlessC-Toolchain-0.9.2-macos-arm64.tar.gz -C /tmp
-bash /tmp/StainlessC-Toolchain-0.9.2-macos-arm64/install.sh
+tar -xzf installer-macos/dist/StainlessC-Toolchain-0.9.5-macos-arm64.tar.gz -C /tmp
+bash /tmp/StainlessC-Toolchain-0.9.5-macos-arm64/install.sh
 ```
 
 `build-toolchain.sh` принимает `--prefix DIR`, `--build-dir DIR`, `--jobs N`.
@@ -167,12 +167,12 @@ bash installer-macos/build-installer.sh [options]
 
 Результат:
 
-- `installer-macos/dist/StainlessC-Toolchain-0.9.2-macos-<arch>.tar.gz`;
-- `installer-macos/dist/StainlessC-Toolchain-0.9.2-macos-<arch>.tar.gz.sha256`.
+- `installer-macos/dist/StainlessC-Toolchain-0.9.5-macos-<arch>.tar.gz`;
+- `installer-macos/dist/StainlessC-Toolchain-0.9.5-macos-<arch>.tar.gz.sha256`.
 
 Версия пакета берётся из `vscode-sclang/package.json`; имя архитектуры —
 `uname -m` (`arm64` или `x86_64`). Внутри архива — каталог
-`StainlessC-Toolchain-0.9.2-macos-<arch>/` с `install.sh`, `uninstall.sh`,
+`StainlessC-Toolchain-0.9.5-macos-<arch>/` с `install.sh`, `uninstall.sh`,
 тулчейном, `extension/StainlessC.vsix`, `docs/`, `examples/`, `tests/` и
 `licenses/`.
 
@@ -248,10 +248,11 @@ avr-gdb -batch -ex "target sim" -ex "quit"
 Пакет можно приложить к GitHub Release:
 
 ```bash
-gh release create v0.9.2-macos \
-  installer-macos/dist/StainlessC-Toolchain-0.9.2-macos-arm64.tar.gz \
-  installer-macos/dist/StainlessC-Toolchain-0.9.2-macos-arm64.tar.gz.sha256 \
-  --title "StainlessC Toolchain 0.9.2 for macOS (arm64)" \
+gh release create v0.9.5-macos \
+  installer-macos/dist/StainlessC-Toolchain-0.9.5-macos-arm64.tar.gz \
+  installer-macos/dist/StainlessC-Toolchain-0.9.5-macos-arm64.tar.gz.sha256 \
+  vscode-sclang/StainlessC-0.9.5.vsix \
+  --title "StainlessC Toolchain 0.9.5 for macOS (arm64)" \
   --notes "Native macOS build of StainlessC AVR8 toolchain (GCC 16.2.0, Binutils 2.47, AVR-LibC 2.3.2, AVRDUDE 8.3, AVR-GDB 17.2)."
 ```
 

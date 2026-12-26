@@ -57,7 +57,7 @@ clang-format 23.1.8 и обёртка sclang-format
   (LLVM-LICENSE.txt). Бинарник взят из Python-пакета clang-format
   (clang-format-LICENSE.md; упаковка: clang-format-wheel-COPYING.md).
   Обёртка sclang-format написана для StainlessC; её исходник находится в
-  installer-macos/tools/sclang-format.cpp репозитория StainlessCmac.
+  installer/tools/sclang-format.cpp репозитория StainlessCmac.
   Исходники: https://github.com/llvm/llvm-project
              https://github.com/ssciwr/clang-format-wheel
 

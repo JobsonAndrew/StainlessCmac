@@ -194,7 +194,7 @@ bash StainlessC-Toolchain-0.9.5-macos-arm64/install.sh
 `--no-path` и `--no-extension` отключают соответствующее действие. Удаление:
 `bash ~/sclang-toolchain/uninstall.sh`.
 
-Пакет собран и проверен на macOS 27.2 (Apple M4). Для Intel Mac и других
+Пакет собран и проверен на macOS 27.3 (Apple M4). Для Intel Mac и других
 версий macOS собирайте тулчейн из исходников — см. раздел
 [«Сборка тулчейна»](#сборка-тулчейна-из-исходников-macos).
 
@@ -310,7 +310,7 @@ code --install-extension vscode-sclang/StainlessC-0.9.5.vsix
 Требуется macOS с Xcode Command Line Tools (`xcode-select --install`), CMake
 3.14 или новее (для AVRDUDE) и — только если вы пересобираете расширение —
 Node.js 18+ с npm. Homebrew не обязателен. Проверенная конфигурация: macOS
-27.2, Apple clang 21, Apple M4.
+27.3, Apple clang 21, Apple M4.
 
 ```bash
 # 1. Собрать компилятор, Binutils, AVR-LibC, AVR-GDB, libusb, AVRDUDE,
