@@ -164,12 +164,17 @@ function getOutputPaths(sourcePath, outputDirectory, workspaceFolder) {
         outDir,
         elfPath: path.join(outDir, `${baseName}.elf`),
         hexPath: path.join(outDir, `${baseName}.hex`),
-        binPath: path.join(outDir, `${baseName}.bin`)
+        binPath: path.join(outDir, `${baseName}.bin`),
+        lssPath: path.join(outDir, `${baseName}.lss`)
     };
 }
 
 function buildObjcopyArguments(format, inputPath, outputPath) {
     return ['-O', format, inputPath, outputPath];
+}
+
+function buildObjdumpArguments(elfPath) {
+    return ['-h', '-S', elfPath];
 }
 
 function buildCompilerArguments(options) {
@@ -344,6 +349,7 @@ module.exports = {
     resolveOutputDirectory,
     getOutputPaths,
     buildObjcopyArguments,
+    buildObjdumpArguments,
     buildCompilerArguments,
     buildAssemblyArguments,
     buildProjectCompileArguments,

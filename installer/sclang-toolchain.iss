@@ -3,7 +3,7 @@
 ;   iscc /DStageDir=<stage> /DOutputDir=<dist> installer\sclang-toolchain.iss
 
 #define MyAppName "StainlessC Toolchain"
-#define MyAppVersion "0.9.5"
+#define MyAppVersion "0.9.6"
 #define MyAppGccVersion "16.2.0"
 #define MyAppPublisher "JobsonAndrew"
 #define MyAppURL "https://github.com/JobsonAndrew/StainlessC"
@@ -25,7 +25,7 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}/issues
 AppUpdatesURL={#MyAppURL}
-VersionInfoVersion=0.9.5.0
+VersionInfoVersion=0.9.6.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} Setup
 VersionInfoProductName={#MyAppName}

@@ -2,7 +2,7 @@
   "name": "sclang",
   "displayName": "StainlessC",
   "description": "StainlessC language support for VS Code: syntax highlighting, LSP, one-click AVR builds, project builds, AVRDUDE flashing, AVR-GDB debugging, source formatting and critical-block delay reports.",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "publisher": "sclang",
   "license": "MIT",
   "repository": {
@@ -400,6 +400,12 @@
           "default": true,
           "scope": "resource",
           "description": "Generate a raw binary (.bin) file in addition to the ELF file."
+        },
+        "sclang.generateLss": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Generate an assembly listing (.lss) file in addition to the ELF file."
         },
         "sclang.projectFile": {
           "type": "string",

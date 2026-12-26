@@ -267,6 +267,57 @@ async function generateImageFile(
     return true;
 }
 
+async function generateListingFile(
+    objdumpPath,
+    elfPath,
+    outputPath,
+    environment,
+    cwd,
+    progress,
+    label
+) {
+    progress.report({ message: `Generating ${label}...` });
+    const objdumpArgs = compiler.buildObjdumpArguments(elfPath);
+    outputChannel.appendLine(formatCommand(objdumpPath, objdumpArgs));
+    const result = await compiler.runProcess(
+        objdumpPath,
+        objdumpArgs,
+        { cwd, env: environment }
+    );
+    if (result.stderr && result.stderr.trim()) {
+        outputChannel.appendLine(result.stderr.trimEnd());
+    }
+    if (result.spawnError) {
+        const action = await vscode.window.showErrorMessage(
+            `StainlessC: cannot start ${objdumpPath}: ${result.spawnError.message}`,
+            showSettingsAction()
+        );
+        if (action === showSettingsAction()) {
+            await vscode.commands.executeCommand(
+                'workbench.action.openSettings',
+                'sclang.toolchainPath'
+            );
+        }
+        return false;
+    }
+    if (result.code !== 0) {
+        outputChannel.show(true);
+        vscode.window.showErrorMessage(
+            'StainlessC: avr-objdump failed. See the StainlessC output channel.'
+        );
+        return false;
+    }
+    try {
+        fs.writeFileSync(outputPath, result.stdout, 'utf8');
+    } catch (error) {
+        vscode.window.showErrorMessage(
+            `StainlessC: cannot write ${outputPath}: ${error.message}`
+        );
+        return false;
+    }
+    return true;
+}
+
 async function buildActive(argument, options) {
     const debug = Boolean(options && options.debug);
     if (isBuilding) {
@@ -305,17 +356,25 @@ async function buildActive(argument, options) {
     const generateBin = debug
         ? false
         : config.get('generateBin') !== false;
+    const generateLss = debug
+        ? false
+        : config.get('generateLss') !== false;
     const workspaceFolder = vscode.workspace.getWorkspaceFolder(sourceUri);
     const workspaceRoot = workspaceFolder ? workspaceFolder.uri.fsPath : undefined;
 
     const compilerPath = compiler.findTool(toolchainPath, 'avr-gcc');
     const objcopyPath = compiler.findTool(toolchainPath, 'avr-objcopy');
+    const objdumpPath = compiler.findTool(toolchainPath, 'avr-objdump');
     if (!fs.existsSync(compilerPath)) {
         await reportMissingTool(compilerPath, 'sclang.toolchainPath');
         return;
     }
     if ((generateHex || generateBin) && !fs.existsSync(objcopyPath)) {
         await reportMissingTool(objcopyPath, 'sclang.toolchainPath');
+        return;
+    }
+    if (generateLss && !fs.existsSync(objdumpPath)) {
+        await reportMissingTool(objdumpPath, 'sclang.toolchainPath');
         return;
     }
 
@@ -329,7 +388,8 @@ async function buildActive(argument, options) {
             ...outputs,
             elfPath: outputs.elfPath.replace(/\.elf$/i, '-debug.elf'),
             hexPath: outputs.hexPath.replace(/\.hex$/i, '-debug.hex'),
-            binPath: outputs.binPath.replace(/\.bin$/i, '-debug.bin')
+            binPath: outputs.binPath.replace(/\.bin$/i, '-debug.bin'),
+            lssPath: outputs.lssPath.replace(/\.lss$/i, '-debug.lss')
         };
     }
     try {
@@ -415,6 +475,14 @@ async function buildActive(argument, options) {
                         return;
                     }
                 }
+                if (generateLss) {
+                    if (!await generateListingFile(
+                        objdumpPath, outputs.elfPath, outputs.lssPath,
+                        environment, sourceDir, progress, 'LSS'
+                    )) {
+                        return;
+                    }
+                }
 
                 outputChannel.appendLine(`[StainlessC] ELF: ${outputs.elfPath}`);
                 if (generateHex) {
@@ -422,6 +490,9 @@ async function buildActive(argument, options) {
                 }
                 if (generateBin) {
                     outputChannel.appendLine(`[StainlessC] BIN: ${outputs.binPath}`);
+                }
+                if (generateLss) {
+                    outputChannel.appendLine(`[StainlessC] LSS: ${outputs.lssPath}`);
                 }
                 outputChannel.appendLine('[StainlessC] Build finished.');
 
@@ -431,6 +502,9 @@ async function buildActive(argument, options) {
                 }
                 if (generateBin) {
                     actions.push('Reveal BIN');
+                }
+                if (generateLss) {
+                    actions.push('Open LSS');
                 }
                 vscode.window
                     .showInformationMessage(
@@ -460,6 +534,19 @@ async function buildActive(argument, options) {
                             } catch (error) {
                                 vscode.window.showErrorMessage(
                                     `StainlessC: cannot reveal ${outputs.binPath}: ${error.message}`
+                                );
+                            }
+                        } else if (action === 'Open LSS') {
+                            try {
+                                const document = await vscode.workspace.openTextDocument(
+                                    vscode.Uri.file(outputs.lssPath)
+                                );
+                                await vscode.window.showTextDocument(document, {
+                                    preview: true
+                                });
+                            } catch (error) {
+                                vscode.window.showErrorMessage(
+                                    `StainlessC: cannot open ${outputs.lssPath}: ${error.message}`
                                 );
                             }
                         }
@@ -891,15 +978,25 @@ async function buildProject(argument, options) {
         : (manifest.generateBin !== undefined
             ? manifest.generateBin
             : projectConfig.get('generateBin') !== false);
+    const generateLss = debug
+        ? false
+        : (manifest.generateLss !== undefined
+            ? manifest.generateLss
+            : projectConfig.get('generateLss') !== false);
 
     const compilerPath = compiler.findTool(toolchainPath, 'avr-gcc');
     const objcopyPath = compiler.findTool(toolchainPath, 'avr-objcopy');
+    const objdumpPath = compiler.findTool(toolchainPath, 'avr-objdump');
     if (!fs.existsSync(compilerPath)) {
         await reportMissingTool(compilerPath, 'sclang.toolchainPath');
         return;
     }
     if ((generateHex || generateBin) && !fs.existsSync(objcopyPath)) {
         await reportMissingTool(objcopyPath, 'sclang.toolchainPath');
+        return;
+    }
+    if (generateLss && !fs.existsSync(objdumpPath)) {
+        await reportMissingTool(objdumpPath, 'sclang.toolchainPath');
         return;
     }
 
@@ -923,6 +1020,7 @@ async function buildProject(argument, options) {
     const elfPath = path.join(outDir, `${outputBase}.elf`);
     const hexPath = path.join(outDir, `${outputBase}.hex`);
     const binPath = path.join(outDir, `${outputBase}.bin`);
+    const lssPath = path.join(outDir, `${outputBase}.lss`);
     const includeDirectories = manifest.includeDirectories
         .map(directory => path.resolve(projectDirectory, directory));
 
@@ -1068,6 +1166,14 @@ async function buildProject(argument, options) {
                         return;
                     }
                 }
+                if (generateLss) {
+                    if (!await generateListingFile(
+                        objdumpPath, elfPath, lssPath,
+                        environment, projectDirectory, progress, 'LSS'
+                    )) {
+                        return;
+                    }
+                }
 
                 outputChannel.appendLine(`[StainlessC] ELF: ${elfPath}`);
                 if (generateHex) {
@@ -1075,6 +1181,9 @@ async function buildProject(argument, options) {
                 }
                 if (generateBin) {
                     outputChannel.appendLine(`[StainlessC] BIN: ${binPath}`);
+                }
+                if (generateLss) {
+                    outputChannel.appendLine(`[StainlessC] LSS: ${lssPath}`);
                 }
                 outputChannel.appendLine('[StainlessC] Project build finished.');
 
@@ -1084,6 +1193,9 @@ async function buildProject(argument, options) {
                 }
                 if (generateBin) {
                     actions.push('Reveal BIN');
+                }
+                if (generateLss) {
+                    actions.push('Open LSS');
                 }
                 vscode.window
                     .showInformationMessage(
@@ -1113,6 +1225,19 @@ async function buildProject(argument, options) {
                             } catch (error) {
                                 vscode.window.showErrorMessage(
                                     `StainlessC: cannot reveal ${binPath}: ${error.message}`
+                                );
+                            }
+                        } else if (action === 'Open LSS') {
+                            try {
+                                const document = await vscode.workspace.openTextDocument(
+                                    vscode.Uri.file(lssPath)
+                                );
+                                await vscode.window.showTextDocument(document, {
+                                    preview: true
+                                });
+                            } catch (error) {
+                                vscode.window.showErrorMessage(
+                                    `StainlessC: cannot open ${lssPath}: ${error.message}`
                                 );
                             }
                         }
@@ -1149,7 +1274,7 @@ async function rebuildFirmware(argument) {
                 vscode.window.showErrorMessage('StainlessC: cannot resolve project build outputs.');
                 return;
             }
-            for (const file of [target.elfPath, target.hexPath, target.binPath]) {
+            for (const file of [target.elfPath, target.hexPath, target.binPath, target.lssPath]) {
                 if (fs.existsSync(file)) {
                     fs.rmSync(file, { force: true });
                 }
@@ -1167,7 +1292,7 @@ async function rebuildFirmware(argument) {
                 config.get('outputDirectory'),
                 workspaceFolder ? workspaceFolder.uri.fsPath : undefined
             );
-            for (const file of [outputs.elfPath, outputs.hexPath, outputs.binPath]) {
+            for (const file of [outputs.elfPath, outputs.hexPath, outputs.binPath, outputs.lssPath]) {
                 if (fs.existsSync(file)) {
                     fs.rmSync(file, { force: true });
                 }
@@ -1695,7 +1820,7 @@ async function cleanOutput(argument) {
                 );
                 return;
             }
-            files = [target.elfPath, target.hexPath, target.binPath];
+            files = [target.elfPath, target.hexPath, target.binPath, target.lssPath];
             objDirectory = path.join(target.outDir, 'obj');
         } else {
             const config = getConfiguration(sourceUri);
@@ -1705,7 +1830,7 @@ async function cleanOutput(argument) {
                 config.get('outputDirectory'),
                 workspaceFolder ? workspaceFolder.uri.fsPath : undefined
             );
-            files = [outputs.elfPath, outputs.hexPath, outputs.binPath];
+            files = [outputs.elfPath, outputs.hexPath, outputs.binPath, outputs.lssPath];
         }
     } catch (error) {
         vscode.window.showErrorMessage(
@@ -1927,7 +2052,8 @@ function projectOutputsForUri(uri) {
         outDir,
         elfPath: path.join(outDir, `${manifest.outputName}.elf`),
         hexPath: path.join(outDir, `${manifest.outputName}.hex`),
-        binPath: path.join(outDir, `${manifest.outputName}.bin`)
+        binPath: path.join(outDir, `${manifest.outputName}.bin`),
+        lssPath: path.join(outDir, `${manifest.outputName}.lss`)
     };
 }
 

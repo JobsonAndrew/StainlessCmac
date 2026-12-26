@@ -18,7 +18,7 @@ C23. Кодовое имя проекта — **StainlessClang**. Техниче
 - расширение VS Code, адаптированное для macOS (пути, порты, GDB, AVRDUDE);
 - форматтер `sclang-format` на базе clang-format 23.1.8 с поддержкой
   расширений StainlessC и интеграцией в VS Code;
-- исходники, установщик Windows-версии 0.9.5 и Windows-обёртка
+- исходники, установщик Windows-версии 0.9.6 и Windows-обёртка
   `sclang-format`, синхронизированные с исходным проектом.
 
 StainlessC не является GNU GCC и не поддерживается проектом GCC; сведения о
@@ -177,14 +177,14 @@ C:\sclang-toolchain\bin\sclang-objcopy.cmd -O ihex system_timer.elf system_timer
 
 Готовый пакет для Apple Silicon (arm64) публикуется в
 [GitHub Releases](https://github.com/JobsonAndrew/StainlessCmac/releases)
-(тег `v0.9.5-macos`):
-`StainlessC-Toolchain-0.9.5-macos-arm64.tar.gz`. Установка не требует
+(тег `v0.9.6-macos`):
+`StainlessC-Toolchain-0.9.6-macos-arm64.tar.gz`. Установка не требует
 `sudo`, Homebrew, MSYS2 или Rosetta:
 
 ```bash
-curl -fLO https://github.com/JobsonAndrew/StainlessCmac/releases/download/v0.9.5-macos/StainlessC-Toolchain-0.9.5-macos-arm64.tar.gz
-tar -xzf StainlessC-Toolchain-0.9.5-macos-arm64.tar.gz
-bash StainlessC-Toolchain-0.9.5-macos-arm64/install.sh
+curl -fLO https://github.com/JobsonAndrew/StainlessCmac/releases/download/v0.9.6-macos/StainlessC-Toolchain-0.9.6-macos-arm64.tar.gz
+tar -xzf StainlessC-Toolchain-0.9.6-macos-arm64.tar.gz
+bash StainlessC-Toolchain-0.9.6-macos-arm64/install.sh
 ```
 
 `install.sh` копирует тулчейн в `~/sclang-toolchain`, добавляет его `bin` в
@@ -272,12 +272,13 @@ sclang-gdb led.elf
 **Blocking Report**, **Build and Flash**, **Flash HEX**,
 **Run in AVR-GDB Simulator**, **Clear Build Output** и **Format Document**
 работают с тулчейном из `sclang.toolchainPath`. Команда **Clear Build Output**
-удаляет `.elf`/`.hex`/`.bin` текущего файла, а для проекта — и каталог `obj`.
+удаляет `.elf`/`.hex`/`.bin`/`.lss` текущего файла, а для проекта — и каталог `obj`.
 Отчёт **Blocking Report** показывает задержки сгенерированных критических
 участков. На macOS
 значение по умолчанию — `~/sclang-toolchain`; если тулчейн установлен в другой
-каталог, укажите путь в настройке. Сборка создаёт `.elf`, `.hex` и `.bin`
-(`.bin` управляется настройкой `sclang.generateBin`). Для `.scl`/`.sclang`
+каталог, укажите путь в настройке. Сборка создаёт `.elf`, `.hex`, `.bin` и `.lss`
+(`.hex`, `.bin` и `.lss` управляются настройками `sclang.generateHex`,
+`sclang.generateBin` и `sclang.generateLss`). Для `.scl`/`.sclang`
 форматирование доступно также через стандартное Format Document и Format on
 Save; для `.c` используйте **StainlessC: Format Document**.
 
@@ -299,7 +300,7 @@ Save; для `.c` используйте **StainlessC: Format Document**.
 Установка из репозитория:
 
 ```bash
-code --install-extension vscode-sclang/StainlessC-0.9.5.vsix
+code --install-extension vscode-sclang/StainlessC-0.9.6.vsix
 ```
 
 Установщик тулчейна делает это автоматически, если находит VS Code.
@@ -325,8 +326,8 @@ cd vscode-sclang && npm ci && npm run package && cd ..
 bash installer-macos/build-installer.sh
 
 # 4. Установить получившийся пакет.
-tar -xzf installer-macos/dist/StainlessC-Toolchain-0.9.5-macos-arm64.tar.gz -C /tmp
-bash /tmp/StainlessC-Toolchain-0.9.5-macos-arm64/install.sh
+tar -xzf installer-macos/dist/StainlessC-Toolchain-0.9.6-macos-arm64.tar.gz -C /tmp
+bash /tmp/StainlessC-Toolchain-0.9.6-macos-arm64/install.sh
 ```
 
 После шага 1 тулчейн уже установлен в `~/sclang-toolchain`; шаг 4 нужен для
@@ -359,17 +360,17 @@ DWARF5 из `libgcc.a`, который не понимает старый AVR-GD
 штатным способом.
 
 Готовый установщик лежит в репозитории:
-[installer/dist/StainlessC-Toolchain-0.9.5-setup.exe](installer/dist/StainlessC-Toolchain-0.9.5-setup.exe).
+[installer/dist/StainlessC-Toolchain-0.9.6-setup.exe](installer/dist/StainlessC-Toolchain-0.9.6-setup.exe).
 Рядом находится файл с SHA-256. При пересборке скрипт обновляет установщик
 в `installer/dist/`. Установщик кладёт тексты лицензий и
 `THIRD-PARTY-NOTICES.md` в `<установка>\licenses`.
 
-В установщик 0.9.5 встроен VSIX расширения VS Code версии 0.9.5; на странице
+В установщик 0.9.6 встроен VSIX расширения VS Code версии 0.9.6; на странице
 дополнительных задач есть галочка
 **«Установить расширение StainlessC для VS Code»**. Если она отмечена и найден
-`code.cmd`, расширение ставится автоматически. VSIX расширения версии 0.9.5
+`code.cmd`, расширение ставится автоматически. VSIX расширения версии 0.9.6
 также лежит в репозитории:
-[vscode-sclang/StainlessC-0.9.5.vsix](vscode-sclang/StainlessC-0.9.5.vsix).
+[vscode-sclang/StainlessC-0.9.6.vsix](vscode-sclang/StainlessC-0.9.6.vsix).
 
 Для прошивки используется встроенный в тулчейн AVRDUDE 8.3
 (`C:\sclang-toolchain\bin\avrdude.exe`); расширение умеет собирать свежий HEX
@@ -423,17 +424,17 @@ C:\sclang-toolchain\bin\sclang-objcopy.cmd -O ihex app.elf app.hex
 - [vscode-sclang/README.md](vscode-sclang/README.md) — расширение VS Code:
   подсветка StainlessC, языковой сервер (LSP), создание нового и пустого
   проекта, сборка одиночных файлов и проектов по `sclang.project.json`
-  (ELF/HEX/BIN), пересборка, очистка, отчёт о блокирующих участках, прошивка
-  через AVRDUDE, отладка через AVR-GDB и форматирование исходников.
+  (ELF/HEX/BIN/LSS), пересборка, очистка, отчёт о блокирующих участках,
+  прошивка через AVRDUDE, отладка через AVR-GDB и форматирование исходников.
 
 ## Состав репозитория
 
 - `gcc/` — исходники форка GCC 16.2.0: C-фронтенд с расширениями StainlessC,
   AVR-бэкенд и остальные компоненты;
 - `sclang-examples/`, `sclang-tests/` — примеры и тесты языка;
-- `vscode-sclang/` — исходники расширения VS Code (версия 0.9.5; LSP,
-  BIN/HEX, прошивка через AVRDUDE, отладка через AVR-GDB, форматирование,
-  отчёт о блокирующих участках);
+- `vscode-sclang/` — исходники расширения VS Code (версия 0.9.6; LSP,
+  BIN/HEX/LSS, прошивка через AVRDUDE, отладка через AVR-GDB,
+  форматирование, отчёт о блокирующих участках);
 - `installer-macos/` — скрипты сборки и упаковки macOS-тулчейна, обёртки,
   `install.sh`/`uninstall.sh`, шаблоны README и лицензий;
 - `installer/` — скрипты сборки установщика StainlessC Toolchain для Windows,
@@ -449,7 +450,7 @@ C:\sclang-toolchain\bin\sclang-objcopy.cmd -O ihex app.elf app.hex
 [JobsonAndrew/StainlessC](https://github.com/JobsonAndrew/StainlessC): нативная
 сборка тулчейна, установщик, адаптация расширения VS Code и документации.
 Windows-часть, расширение и общие инструменты синхронизируются с исходным
-репозиторием (версия 0.9.5).
+репозиторием (версия 0.9.6).
 
 ## Лицензия
 

@@ -39,7 +39,8 @@ function createManifest(options) {
         outputDirectory: 'build',
         outputName: sanitizeOutputName(name),
         generateHex: true,
-        generateBin: true
+        generateBin: true,
+        generateLss: true
     }, null, 2) + '\n';
 }
 
@@ -107,7 +108,7 @@ function createReadme(options) {
         '- Open this folder in VS Code.',
         '- Run **StainlessC: Build Project** (`Ctrl+Alt+Shift+B`) or click **Project** in the status bar.',
         '- Run **StainlessC: Rebuild Firmware** (`Ctrl+Alt+R`) for a clean rebuild.',
-        '- The output is written to `build/` (`.elf`, `.hex` and `.bin`).',
+        '- The output is written to `build/` (`.elf`, `.hex`, `.bin` and `.lss`).',
         '',
         '## Flash',
         '',

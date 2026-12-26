@@ -1,5 +1,23 @@
 # Change Log
 
+## 0.9.6-macos (macOS port)
+
+- Sync the macOS fork with StainlessC 0.9.6: add `.lss` assembly listings
+  generated with `avr-objdump`, the `generateLss` manifest field and the
+  `sclang.generateLss` setting. Clear Build Output and Rebuild remove `.lss`,
+  and build notifications can open the generated listing.
+- Rebuild the macOS toolchain package as 0.9.6.
+
+## 0.9.6
+
+- Generate an assembly listing (`.lss`) alongside the ELF using `avr-objdump`.
+  It is controlled by the new `generateLss` manifest field and
+  `sclang.generateLss` setting, both enabled by default. Generated projects
+  include `"generateLss": true` next to `"generateHex"` and `"generateBin"`.
+- Clean and Rebuild now also remove `.lss` files; the build notification can
+  open the generated listing.
+- The Windows StainlessC Toolchain 0.9.6 now bundles this 0.9.6 extension VSIX.
+
 ## 0.9.5-macos (macOS port)
 
 - Sync the macOS fork with StainlessC 0.9.5: add **Blocking Report**,

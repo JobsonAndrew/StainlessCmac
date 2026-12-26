@@ -37,7 +37,7 @@ AVR8-микроконтроллеры прямо из редактора.
     глобальной переменной и типа;
   - символы документа и поиск символов по проекту.
 - **Отладка через AVR-GDB** (DAP):
-  - AVR-GDB 17.2 входит в тулчейн 0.9.5; также поддерживается внешний
+  - AVR-GDB 17.2 входит в тулчейн 0.9.6; также поддерживается внешний
     `avr-gdb` (`avr-gdb.exe` на Windows);
   - встроенный симулятор GDB (`target sim`) или удалённый GDB-сервер
     (`target remote host:port`);
@@ -56,16 +56,17 @@ AVR8-микроконтроллеры прямо из редактора.
     USBtinyISP, Bus Pirate, Atmel-ICE и произвольные идентификаторы AVRDUDE.
 - Команда **StainlessC: Build Active File**:
   - компилирует текущий `.c`/`.sclang`/`.scl` файл;
-  - собирает `.elf`, `.hex` и `.bin` (`.hex` и `.bin` управляются настройками
-    `sclang.generateHex` и `sclang.generateBin`);
+  - собирает `.elf`, `.hex`, `.bin` и `.lss` (`.hex`, `.bin` и `.lss`
+    управляются настройками `sclang.generateHex`, `sclang.generateBin` и
+    `sclang.generateLss`);
   - показывает ошибки и предупреждения компилятора в панели **Problems**;
   - пишет вывод сборки в канал **StainlessC**.
 - Команда **StainlessC: Build Project** для многопроектной сборки:
   - читает манифест `sclang.project.json`;
   - компилирует все исходники из манифеста и линкует их в один `.elf`;
-  - по умолчанию создаёт `.hex` и `.bin`;
+  - по умолчанию создаёт `.hex`, `.bin` и `.lss`;
   - ошибки компиляции всех файлов попадают в **Problems**.
-- Команда **StainlessC: Rebuild Firmware** удаляет ELF/HEX/BIN (и каталог
+- Команда **StainlessC: Rebuild Firmware** удаляет ELF/HEX/BIN/LSS (и каталог
   `obj` проекта) и заново собирает прошивку; для проекта используется
   `sclang.project.json`, иначе текущий файл. Команда доступна в заголовке
   редактора, строке состояния, контекстном меню и по `Ctrl+Alt+R`.
@@ -89,7 +90,7 @@ AVR8-микроконтроллеры прямо из редактора.
   из `-DF_CPU=...` в настройках или манифесте, иначе используется 16 МГц.
 - Быстрый запуск прошивки: кнопка `⚡` в заголовке файла `.sclang`, кнопка
   **Flash** в строке состояния, контекстное меню или палитра команд.
-- Команда **StainlessC: Clear Build Output** удаляет `.elf`/`.hex`/`.bin`
+- Команда **StainlessC: Clear Build Output** удаляет `.elf`/`.hex`/`.bin`/`.lss`
   текущего файла; если найден `sclang.project.json`, удаляются выходные файлы
   проекта и каталог `obj`. Команда доступна кнопкой **Clear** в строке
   состояния, в заголовке редактора и в контекстных меню.
@@ -130,11 +131,11 @@ AVR8-микроконтроллеры прямо из редактора.
   лицензии и исходники описаны в `THIRD-PARTY-NOTICES.md`:
   - компилятор: `~/sclang-toolchain/bin/avr-gcc` (macOS) или
     `C:\sclang-toolchain\bin\avr-gcc.exe` (Windows);
-  - `avr-objcopy` находится там же.
+  - `avr-objcopy` и `avr-objdump` находятся там же.
 - На Windows для работы тулчейна используется runtime MSYS2
   (`C:\msys64\usr\bin`). Путь можно изменить в настройке
   `sclang.msys2BinPath`. На macOS MSYS2 не нужна.
-- AVR-GDB 17.2 входит в тулчейн 0.9.5 (`bin/avr-gdb` на macOS,
+- AVR-GDB 17.2 входит в тулчейн 0.9.6 (`bin/avr-gdb` на macOS,
   `bin\avr-gdb.exe` на Windows). Расширение также ищет внешний GDB в Atmel
   Studio, Microchip XC8, `PATH` и в каталоге тулчейна. Путь можно явно задать
   в настройке `sclang.gdbPath` или в поле `gdbPath` конфигурации запуска.
@@ -142,13 +143,13 @@ AVR8-микроконтроллеры прямо из редактора.
   `avrdude.conf` на macOS, `bin\avrdude.exe` на Windows). Путь можно задать в
   `sclang.avrdudePath`. Также понадобится подключённый программатор или
   загрузчик.
-- Тулчейн для отладки и прошивки рекомендуется ставить из пакета версии 0.9.5
+- Тулчейн для отладки и прошивки рекомендуется ставить из пакета версии 0.9.6
   или новее: он включает AVRDUDE 8.3 и AVR-GDB 17.2, а из `libgcc.a` в нём
   удалена DWARF5-отладочная информация, поэтому отладка совместима и со старым
   GDB 7.8 из Atmel Studio/Microchip XC8. Отладочная сборка использует
   `-gdwarf-4` (при желании можно заменить на `-gdwarf-2`).
 - Для форматирования нужен `sclang-format` в `bin` тулчейна. Он входит в
-  Windows-тулчейн 0.9.5 из этого репозитория и в macOS-тулчейн из
+  Windows-тулчейн 0.9.6 из этого репозитория и в macOS-тулчейн из
   [StainlessCmac](https://github.com/JobsonAndrew/StainlessCmac).
 
 ## Установка
@@ -156,10 +157,10 @@ AVR8-микроконтроллеры прямо из редактора.
 Установить собранный `.vsix` из каталога расширения:
 
 ```bash
-code --install-extension ./StainlessC-0.9.5.vsix
+code --install-extension ./StainlessC-0.9.6.vsix
 ```
 
-(В Windows PowerShell: `code --install-extension .\StainlessC-0.9.5.vsix`.)
+(В Windows PowerShell: `code --install-extension .\StainlessC-0.9.6.vsix`.)
 Либо открыть VS Code → Extensions → `...` → **Install from VSIX...**.
 
 Установщик тулчейна может поставить расширение сам. На macOS это делает
@@ -168,7 +169,7 @@ code --install-extension ./StainlessC-0.9.5.vsix
 найден CLI `code.cmd`). Если VS Code не найден или галочка снята, VSIX
 остаётся в `<установка>/extension/StainlessC.vsix` (на Windows — с обратными
 слешами) — его можно установить вручную командой выше. Текущий установщик
-тулчейна 0.9.5 ставит расширение версии 0.9.5.
+тулчейна 0.9.6 ставит расширение версии 0.9.6.
 
 ## Создание проекта с нуля
 
@@ -187,7 +188,8 @@ code --install-extension ./StainlessC-0.9.5.vsix
 ```
 
 В `sclang.project.json` подставляются текущий МК из `sclang.mcu` (по умолчанию
-`atmega328pb`) и `-DF_CPU=16000000UL`. `src/main.sclang` содержит мигание
+`atmega328pb`), `-DF_CPU=16000000UL` и флаги `generateHex`, `generateBin` и
+`generateLss` (все включены). `src/main.sclang` содержит мигание
 `PB0` через StainlessC-методы. После создания можно открыть проект, собрать его
 командой **Build Project** и прошить через **Build and Flash**.
 
@@ -226,10 +228,13 @@ int main(void)
 3. Результат появится в каталоге `build` рядом с исходником:
    - `имя.elf`;
    - `имя.hex` (если включена настройка `sclang.generateHex`);
-   - `имя.bin` (если включена настройка `sclang.generateBin`).
+   - `имя.bin` (если включена настройка `sclang.generateBin`);
+   - `имя.lss` (если включена настройка `sclang.generateLss`) — листинг с
+     дизассемблированием ELF.
 
 Например, для `blink328pb.sclang` с МК `atmega328pb` появятся
-`build/blink328pb.elf`, `build/blink328pb.hex` и `build/blink328pb.bin`.
+`build/blink328pb.elf`, `build/blink328pb.hex`, `build/blink328pb.bin` и
+`build/blink328pb.lss`.
 
 Расширение передаёт компилятору опцию `-x c`, поэтому файлы `.sclang` и
 `.scl` компилируются как C без дополнительных настроек. Компилятор StainlessC
@@ -268,7 +273,8 @@ int main(void)
   "outputDirectory": "build",
   "outputName": "msphoenix",
   "generateHex": true,
-  "generateBin": true
+  "generateBin": true,
+  "generateLss": true
 }
 ```
 
@@ -284,7 +290,8 @@ int main(void)
 4. слинкует объектные файлы с флагами `linkerFlags` в
    `<outputDirectory>/<outputName>.elf`;
 5. при `generateHex` создаст `<outputName>.hex`;
-6. при `generateBin` создаст `<outputName>.bin`.
+6. при `generateBin` создаст `<outputName>.bin`;
+7. при `generateLss` создаст `<outputName>.lss` с дизассемблированием ELF.
 
 ### Поля манифеста
 
@@ -298,9 +305,10 @@ int main(void)
 | `compilerFlags` | нет | Дополнительные флаги компиляции (передаются после настроечных). |
 | `linkerFlags` | нет | Флаги компоновки (`-mrelax`, `-Wl,--gc-sections`, ...). |
 | `outputDirectory` | нет | Каталог результатов. Если не задан, берётся настройка `sclang.outputDirectory`. |
-| `outputName` | нет | Имя итогового `.elf`/`.hex`/`.bin` без расширения. По умолчанию — `name`. |
+| `outputName` | нет | Имя итогового `.elf`/`.hex`/`.bin`/`.lss` без расширения. По умолчанию — `name`. |
 | `generateHex` | нет | Создавать ли HEX. Если не задан, берётся настройка `sclang.generateHex`. |
 | `generateBin` | нет | Создавать ли BIN. Если не задан, берётся настройка `sclang.generateBin`. |
+| `generateLss` | нет | Создавать ли LSS. Если не задан, берётся настройка `sclang.generateLss`. |
 
 Пути `sources`, `includeDirectories` и `outputDirectory` считаются от
 каталога манифеста; для `outputDirectory` также поддерживаются
@@ -365,7 +373,7 @@ clang-format 23.1.8, но корректно сохраняет оператор
   `sclang-format` не найдена, проверьте `sclang.toolchainPath` и обновите
   тулчейн.
 
-Форматирование доступно в Windows-тулчейне 0.9.5 из этого репозитория и в
+Форматирование доступно в Windows-тулчейне 0.9.6 из этого репозитория и в
 macOS-тулчейне из [StainlessCmac](https://github.com/JobsonAndrew/StainlessCmac).
 Для него в `bin` должна быть команда `sclang-format`.
 
@@ -491,7 +499,7 @@ AVR-GDB Simulator**. Команда сначала собирает отладо
 ELF в цель (по умолчанию `true` для симулятора и `false` для remote);
 `additionalGdbCommands` — массив дополнительных MI-команд.
 
-В тулчейне 0.9.5 используется AVR-GDB 17.2 (с поддержкой симулятора).
+В тулчейне 0.9.6 используется AVR-GDB 17.2 (с поддержкой симулятора).
 Отладочная сборка создаёт `-gdwarf-4`, поэтому совместима и с новым GDB, и
 со старым GDB 7.8 из Atmel Studio/Microchip XC8 (при условии, что в
 `libgcc.a` нет DWARF5-отладочной информации — в тулчейне из установщика это
@@ -524,6 +532,7 @@ USART, АЦП, прерывания), поэтому прошивку с акт�
 | `sclang.outputDirectory` | `build` | Каталог результатов. Относительный путь считается от каталога исходника (или каталога манифеста для проекта); поддерживаются `${workspaceFolder}` и `${fileDirname}`. |
 | `sclang.generateHex` | `true` | Создавать ли Intel HEX вместе с ELF. |
 | `sclang.generateBin` | `true` | Создавать ли сырой бинарный файл `.bin` вместе с ELF/HEX. |
+| `sclang.generateLss` | `true` | Создавать ли листинг `.lss` с дизассемблированием ELF. |
 | `sclang.projectFile` | `sclang.project.json` | Имя манифеста многопроектной сборки. |
 | `sclang.programmer` | `""` | Программатор AVRDUDE (`-c`), например `usbasp` или `arduino`. Пусто — выбор при первом запуске. |
 | `sclang.programmerPort` | `""` | Последовательный порт программатора, например `/dev/cu.usbserial-0001` (macOS) или `COM3` (Windows). Для USB-программаторов оставьте пустым. |

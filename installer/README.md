@@ -3,7 +3,7 @@
 
 # Установщик StainlessC Toolchain
 
-`StainlessC-Toolchain-0.9.5-setup.exe` — установщик Windows для AVR8-тулчейна
+`StainlessC-Toolchain-0.9.6-setup.exe` — установщик Windows для AVR8-тулчейна
 **StainlessC Toolchain**: компилятор StainlessC на базе GCC 16.2.0 + Binutils
 2.47 + AVR-LibC 2.3.2 + AVRDUDE 8.3 + AVR-GDB 17.2 + clang-format 23.1.8,
 собранный Inno Setup.
@@ -42,7 +42,7 @@ StainlessC — независимый форк GCC 16.2.0, а не GNU GCC. Ли
   удалении установщик убирает только ту запись PATH, которую добавил сам.
 - По умолчанию (задача «Установить расширение StainlessC для VS Code») запускает
   `code --install-extension` для встроенного `extension\StainlessC.vsix`
-  (расширение версии 0.9.5), если
+  (расширение версии 0.9.6), если
   находит CLI VS Code (в `%LOCALAPPDATA%\Programs\Microsoft VS Code`, Program
   Files, `Program Files (x86)` или `PATH`; также ищется Insiders). Если VS Code
   не найден, установка продолжается, а VSIX остаётся в
@@ -85,8 +85,8 @@ cd C:\avrgc
 powershell -NoProfile -ExecutionPolicy Bypass -File .\installer\build-installer.ps1
 ```
 
-Результат: `installer\dist\StainlessC-Toolchain-0.9.5-setup.exe` и файл
-`StainlessC-Toolchain-0.9.5-setup.exe.sha256`.
+Результат: `installer\dist\StainlessC-Toolchain-0.9.6-setup.exe` и файл
+`StainlessC-Toolchain-0.9.6-setup.exe.sha256`.
 
 Собранный установщик и его SHA-256 уже добавлены в репозиторий
 (`installer/dist/`). При пересборке они перезаписываются.
@@ -138,7 +138,7 @@ AVR-GDB берётся из `vendor\gdb`.
 
 ## Примечания
 
-- Версия установщика — `0.9.5`, базовая версия GCC — `16.2.0`. При изменении версии
+- Версия установщика — `0.9.6`, базовая версия GCC — `16.2.0`. При изменении версии
   обновите `#define MyAppVersion` в `sclang-toolchain.iss`, README и
   `README.txt`.
 - Установщик требует прав администратора (запись в `C:\sclang-toolchain` по

@@ -80,10 +80,15 @@ function testCompilerHelpers() {
     assert.strictEqual(outputs.elfPath, path.join(workspaceDir, 'build', 'main.elf'));
     assert.strictEqual(outputs.hexPath, path.join(workspaceDir, 'build', 'main.hex'));
     assert.strictEqual(outputs.binPath, path.join(workspaceDir, 'build', 'main.bin'));
+    assert.strictEqual(outputs.lssPath, path.join(workspaceDir, 'build', 'main.lss'));
 
     assert.deepStrictEqual(
         compiler.buildObjcopyArguments('ihex', 'app.elf', 'app.hex'),
         ['-O', 'ihex', 'app.elf', 'app.hex']
+    );
+    assert.deepStrictEqual(
+        compiler.buildObjdumpArguments('app.elf'),
+        ['-h', '-S', 'app.elf']
     );
     assert.deepStrictEqual(
         compiler.buildObjcopyArguments('binary', 'app.elf', 'app.bin'),
@@ -308,6 +313,7 @@ function testProjectTemplate() {
     assert.ok(manifest.compilerFlags.includes('-DF_CPU=16000000UL'));
     assert.strictEqual(manifest.generateHex, true);
     assert.strictEqual(manifest.generateBin, true);
+    assert.strictEqual(manifest.generateLss, true);
 
     const source = projectTemplate.createMainSource();
     assert.ok(source.includes('Blink_t::init'));
@@ -338,6 +344,8 @@ function testExtensionManifest() {
     const language = manifest.contributes.languages.find(item => item.id === 'sclang');
     assert.ok(language, 'the sclang language contribution must exist');
     assert.deepStrictEqual(language.extensions, ['.sclang', '.scl']);
+    const settings = manifest.contributes.configuration.properties;
+    assert.strictEqual(settings['sclang.generateLss'].default, true);
     assert.ok(manifest.activationEvents.includes('onCommand:sclang.createEmptyProject'));
     const emptyProjectCommand = manifest.contributes.commands.find(
         item => item.command === 'sclang.createEmptyProject'
@@ -436,17 +444,30 @@ function testProjectHelpers() {
             /non-empty "sources"/
         );
         const binaryManifest = project.normalizeManifest(
-            { sources: ['src/*.scl'], generateHex: false, generateBin: true },
+            {
+                sources: ['src/*.scl'],
+                generateHex: false,
+                generateBin: true,
+                generateLss: true
+            },
             path.join(tempRoot, 'sclang.project.json')
         );
         assert.strictEqual(binaryManifest.generateHex, false);
         assert.strictEqual(binaryManifest.generateBin, true);
+        assert.strictEqual(binaryManifest.generateLss, true);
         assert.throws(
             () => project.normalizeManifest(
                 { sources: ['src/*.scl'], generateBin: 'yes' },
                 path.join(tempRoot, 'sclang.project.json')
             ),
             /"generateBin" must be a boolean/
+        );
+        assert.throws(
+            () => project.normalizeManifest(
+                { sources: ['src/*.scl'], generateLss: 'yes' },
+                path.join(tempRoot, 'sclang.project.json')
+            ),
+            /"generateLss" must be a boolean/
         );
         assert.strictEqual(
             project.getObjectRelativePath(
@@ -646,7 +667,9 @@ async function testBuildOutputGeneration() {
     const toolchainPath = compiler.resolveToolchainPath('');
     const compilerPath = compiler.findTool(toolchainPath, 'avr-gcc');
     const objcopyPath = compiler.findTool(toolchainPath, 'avr-objcopy');
-    if (!fs.existsSync(compilerPath) || !fs.existsSync(objcopyPath)) {
+    const objdumpPath = compiler.findTool(toolchainPath, 'avr-objdump');
+    if (!fs.existsSync(compilerPath) || !fs.existsSync(objcopyPath) ||
+        !fs.existsSync(objdumpPath)) {
         console.log('Skipping build output generation test: StainlessC toolchain not found.');
         return;
     }
@@ -683,6 +706,17 @@ async function testBuildOutputGeneration() {
             assert.ok(fs.existsSync(outputPath), `${format} output must exist`);
             assert.ok(fs.statSync(outputPath).size > 0, `${format} output must not be empty`);
         }
+
+        const lssPath = path.join(tempDir, 'main.lss');
+        const listing = await compiler.runProcess(
+            objdumpPath,
+            compiler.buildObjdumpArguments(elfPath),
+            { cwd: tempDir, env: environment }
+        );
+        assert.strictEqual(listing.code, 0, listing.stderr);
+        assert.ok(listing.stdout.includes('Disassembly of section'));
+        fs.writeFileSync(lssPath, listing.stdout, 'utf8');
+        assert.ok(fs.statSync(lssPath).size > 0, 'LSS output must not be empty');
     } finally {
         fs.rmSync(tempDir, { recursive: true, force: true });
     }

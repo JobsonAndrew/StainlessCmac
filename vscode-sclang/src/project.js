@@ -202,6 +202,14 @@ function normalizeManifest(data, manifestPath) {
         generateBin = data.generateBin;
     }
 
+    let generateLss;
+    if (data.generateLss !== undefined) {
+        if (typeof data.generateLss !== 'boolean') {
+            throw new Error('"generateLss" must be a boolean.');
+        }
+        generateLss = data.generateLss;
+    }
+
     return {
         manifestPath: path.resolve(manifestPath),
         directory: projectDirectory,
@@ -215,7 +223,8 @@ function normalizeManifest(data, manifestPath) {
         optimization: optionalString(data.optimization, 'optimization'),
         outputDirectory: optionalString(data.outputDirectory, 'outputDirectory'),
         generateHex,
-        generateBin
+        generateBin,
+        generateLss
     };
 }
 
