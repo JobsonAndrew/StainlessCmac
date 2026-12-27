@@ -412,6 +412,8 @@ C:\sclang-toolchain\bin\sclang-objcopy.cmd -O ihex app.elf app.hex
   атомарных операторов и текущих ограничений реализации.
 - [STAINLESSC-DIFFERENCES.md](STAINLESSC-DIFFERENCES.md) — краткая сводка отличий от
   обычного C, примеры и команды сборки.
+- [STAINLESSC-PROMPT.md](STAINLESSC-PROMPT.md) — готовый промпт для перевода
+  существующего C-кода на StainlessC.
 - [installer-macos/README.md](installer-macos/README.md) — сборка, упаковка и
   установка тулчейна для macOS, требования, self-test и форматирование.
 - [installer/README.md](installer/README.md) — сборка Windows-установщика

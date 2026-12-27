@@ -178,6 +178,7 @@ code-insiders). Если расширение не установилось, в�
 Документация находится в каталоге docs:
   docs/STAINLESSC.md
   docs/STAINLESSC-DIFFERENCES.md
+  docs/STAINLESSC-PROMPT.md
   docs/README.md
 
 Лицензии компонентов, сведения об исходниках и предложение исходников — в

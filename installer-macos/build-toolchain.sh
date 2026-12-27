@@ -486,6 +486,7 @@ install_runtime_files() {
     cp "$REPO_ROOT/README.md" "$PREFIX/docs/"
     cp "$REPO_ROOT/STAINLESSC.md" "$PREFIX/docs/"
     cp "$REPO_ROOT/STAINLESSC-DIFFERENCES.md" "$PREFIX/docs/"
+cp "$REPO_ROOT/STAINLESSC-PROMPT.md" "$PREFIX/docs/"
     cp "$REPO_ROOT/THIRD-PARTY-NOTICES.md" "$PREFIX/docs/"
     cp "$SCRIPT_DIR/toolchain-README.txt" "$PREFIX/README.txt"
     cp -Rp "$REPO_ROOT/sclang-examples/." "$PREFIX/examples/"
